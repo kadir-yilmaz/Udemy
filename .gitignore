@@ -48,3 +48,7 @@ project.assets.json
 *.publish.xml
 *.pubxml
 *.pubxml.user
+
+## [PhotoStock Uploads]
+PhotoStock/Udemy.PhotoStock.API/wwwroot/photos/*
+!PhotoStock/Udemy.PhotoStock.API/wwwroot/photos/.gitkeep
