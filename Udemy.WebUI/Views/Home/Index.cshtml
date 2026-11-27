@@ -7,22 +7,6 @@
 @model List<CourseViewModel>
 
 <style>
-    .top-cat-strip {
-        background: linear-gradient(90deg, #101828 0%, #1d2939 100%);
-        border-bottom: 1px solid #2d3748;
-    }
-    .top-cat-link {
-        color: #e2e8f0;
-        text-decoration: none;
-        font-size: 0.9rem;
-        font-weight: 500;
-        padding: 0.7rem 0.9rem;
-        white-space: nowrap;
-        transition: color 0.15s ease;
-    }
-    .top-cat-link:hover {
-        color: #fb923c;
-    }
     .course-card {
         border: 1px solid #e5e7eb;
         border-radius: 10px;
@@ -67,33 +51,19 @@
     .course-price {
         font-size: 1.05rem;
         font-weight: 700;
-        color: #ea580c;
+        color: #7c3aed;
     }
     .see-all-link {
-        color: #ea580c;
+        color: #7c3aed;
         font-weight: 600;
         font-size: 0.9rem;
         text-decoration: none;
     }
     .see-all-link:hover {
         text-decoration: underline;
-        color: #c2410c;
+        color: #5b21b6;
     }
 </style>
-
-@if (allCategories.Any())
-{
-    var rootCategories = allCategories.Where(c => string.IsNullOrEmpty(c.ParentId)).ToList();
-    <div class="top-cat-strip">
-        <div class="container d-flex align-items-center justify-content-center gap-2 overflow-auto">
-            <a asp-controller="Home" asp-action="Courses" class="top-cat-link fw-semibold">Tüm Kurslar</a>
-            @foreach (var cat in rootCategories)
-            {
-                <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@cat.Id" class="top-cat-link">@cat.Name</a>
-            }
-        </div>
-    </div>
-}
 
 <div class="container py-4">
     @{

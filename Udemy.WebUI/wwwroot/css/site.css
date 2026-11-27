@@ -8,8 +8,67 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+:root {
+  --bs-primary: #a435f0;
+  --bs-primary-rgb: 164, 53, 240;
+  --bs-link-color: #7c3aed;
+  --bs-link-hover-color: #5b21b6;
 }
 
-/* Legacy footer styles removed for Flexbox layout */
+.btn-primary {
+  --bs-btn-bg: #a435f0;
+  --bs-btn-border-color: #a435f0;
+  --bs-btn-hover-bg: #8710d8;
+  --bs-btn-hover-border-color: #8710d8;
+  --bs-btn-active-bg: #730ec0;
+  --bs-btn-active-border-color: #730ec0;
+  --bs-btn-disabled-bg: #c084fc;
+  --bs-btn-disabled-border-color: #c084fc;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #7c3aed;
+  --bs-btn-border-color: #a435f0;
+  --bs-btn-hover-bg: #a435f0;
+  --bs-btn-hover-border-color: #a435f0;
+  --bs-btn-active-bg: #8710d8;
+  --bs-btn-active-border-color: #8710d8;
+}
+
+.btn-purple {
+  background-color: #a435f0;
+  border-color: #a435f0;
+  color: #ffffff;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-purple:hover,
+.btn-purple:focus {
+  background-color: #8710d8;
+  border-color: #8710d8;
+  color: #ffffff;
+}
+
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(164, 53, 240, 0.35);
+  border-color: #a435f0;
+}
+
+.navbar-udemy {
+  background-color: #111116 !important;
+  border-bottom: 1px solid #27272a;
+}
+
+.navbar-udemy .nav-action-link {
+  color: #e4e4e7;
+  transition: color 0.15s ease;
+}
+
+.navbar-udemy .nav-action-link:hover {
+  color: #c084fc;
+}

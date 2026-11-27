@@ -18,6 +18,15 @@
         .GroupBy(c => c.ParentId!)
         .ToDictionary(g => g.Key, g => g.ToList());
 
+    var categoryById = categories.ToDictionary(c => c.Id);
+    var activePathIds = new HashSet<string>();
+    var curId = selectedCategoryId;
+    while (!string.IsNullOrEmpty(curId) && categoryById.TryGetValue(curId, out var curCat))
+    {
+        activePathIds.Add(curId);
+        curId = curCat.ParentId;
+    }
+
     ViewData["Title"] = !string.IsNullOrEmpty(selectedCategoryName) ? selectedCategoryName : "Tüm Kurslar";
 }
 
@@ -33,12 +42,14 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.6rem 0.85rem;
+        gap: 0.5rem;
+        padding: 0.48rem 0.65rem;
         border-radius: 8px;
         text-decoration: none;
         color: #374151;
         font-weight: 500;
-        font-size: 0.92rem;
+        font-size: 0.88rem;
+        line-height: 1.3;
         transition: all 0.15s ease;
     }
     .cat-side-item:hover {
@@ -46,16 +57,17 @@
         color: #111827;
     }
     .cat-side-item.active {
-        background-color: #fff7ed;
-        color: #ea580c;
+        background-color: #f3e8ff;
+        color: #7c3aed;
         font-weight: 700;
     }
     .cat-sub-list {
         border-left: 2px solid #e5e7eb;
-        margin-left: 1rem;
-        padding-left: 0.5rem;
+        margin-left: 0.55rem;
+        padding-left: 0.45rem;
     }
     .cat-count-pill {
+        flex-shrink: 0;
         font-size: 0.72rem;
         background: #f3f4f6;
         color: #4b5563;
@@ -64,8 +76,37 @@
         font-weight: 600;
     }
     .cat-side-item.active .cat-count-pill {
-        background: #ffedd5;
-        color: #c2410c;
+        background: #ede9fe;
+        color: #6d28d9;
+    }
+    .cat-acc-row {
+        display: flex;
+        align-items: center;
+        gap: 0.2rem;
+    }
+    .cat-acc-btn {
+        border: none;
+        background: transparent;
+        color: #6b7280;
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 0.72rem;
+        transition: background-color 0.15s ease, color 0.15s ease, transform 0.2s ease;
+    }
+    .cat-acc-btn:hover {
+        background-color: #f3f4f6;
+        color: #7c3aed;
+    }
+    .cat-acc-btn[aria-expanded="true"] i {
+        transform: rotate(180deg);
+    }
+    .cat-acc-btn i {
+        transition: transform 0.2s ease;
     }
     .course-card {
         border: 1px solid #e5e7eb;
@@ -111,8 +152,8 @@
         border: 1px solid #e5e7eb;
     }
     .pagination .page-item.active .page-link {
-        background-color: #ea580c;
-        border-color: #ea580c;
+        background-color: #a435f0;
+        border-color: #a435f0;
         color: #fff;
         font-weight: 600;
     }
@@ -121,12 +162,12 @@
 <div class="container-fluid px-lg-4 py-4">
     <div class="row g-4">
         <!-- Sol Kategori Sidebar -->
-        <aside class="col-lg-2 col-md-3">
+        <aside class="col-xl-3 col-lg-3 col-md-4">
             <div class="sidebar-card p-3 shadow-sm">
                 <h6 class="fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
-                    <i class="bi bi-grid-3x3-gap-fill text-warning"></i> Tüm Kategoriler
+                    <i class="bi bi-grid-3x3-gap-fill" style="color: #a435f0;"></i> Tüm Kategoriler
                 </h6>
-                <div class="d-flex flex-column gap-1">
+                <div class="d-flex flex-column gap-1" id="catAccordion">
                     <a asp-controller="Home" asp-action="Courses" asp-route-search="@searchQuery" asp-route-sort="@sort"
                        class="cat-side-item @(string.IsNullOrEmpty(selectedCategoryId) ? "active" : "")">
                         <span><i class="bi bi-list-ul me-1"></i> Tüm Kurslar</span>
@@ -135,24 +176,63 @@
                     @foreach (var root in roots)
                     {
                         var rootCount = counts.TryGetValue(root.Id, out var rc) ? rc : 0;
-                        var kids = childrenMap.TryGetValue(root.Id, out var kList) ? kList : new();
-                        <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@root.Id" asp-route-search="@searchQuery" asp-route-sort="@sort"
-                           class="cat-side-item @(selectedCategoryId == root.Id ? "active" : "")">
-                            <span>@root.Name</span>
-                            <span class="cat-count-pill">@rootCount</span>
-                        </a>
-                        @if (kids.Any())
+                        var level2Kids = childrenMap.TryGetValue(root.Id, out var l2List) ? l2List : new();
+                        var rootExpanded = activePathIds.Contains(root.Id);
+                        <div class="cat-acc-row">
+                            <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@root.Id" asp-route-search="@searchQuery" asp-route-sort="@sort"
+                               class="cat-side-item flex-grow-1 @(selectedCategoryId == root.Id ? "active" : "")">
+                                <span>@root.Name</span>
+                                <span class="cat-count-pill">@rootCount</span>
+                            </a>
+                            @if (level2Kids.Any())
+                            {
+                                <button type="button" class="cat-acc-btn" data-bs-toggle="collapse" data-bs-target="#acc-@root.Id"
+                                        aria-expanded="@(rootExpanded ? "true" : "false")" aria-controls="acc-@root.Id" title="Alt kategorileri aç/kapat">
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                            }
+                        </div>
+                        @if (level2Kids.Any())
                         {
-                            <div class="cat-sub-list d-flex flex-column gap-1 mb-1">
-                                @foreach (var child in kids)
-                                {
-                                    var childCount = counts.TryGetValue(child.Id, out var cc) ? cc : 0;
-                                    <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@child.Id" asp-route-search="@searchQuery" asp-route-sort="@sort"
-                                       class="cat-side-item py-1 @(selectedCategoryId == child.Id ? "active" : "")">
-                                        <span>@child.Name</span>
-                                        <span class="cat-count-pill">@childCount</span>
-                                    </a>
-                                }
+                            <div class="collapse @(rootExpanded ? "show" : "")" id="acc-@root.Id" data-bs-parent="#catAccordion">
+                                <div class="cat-sub-list d-flex flex-column gap-1 my-1" id="catSubAcc-@root.Id">
+                                    @foreach (var child in level2Kids)
+                                    {
+                                        var childCount = counts.TryGetValue(child.Id, out var cc) ? cc : 0;
+                                        var level3Kids = childrenMap.TryGetValue(child.Id, out var l3List) ? l3List : new();
+                                        var childExpanded = activePathIds.Contains(child.Id);
+                                        <div class="cat-acc-row">
+                                            <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@child.Id" asp-route-search="@searchQuery" asp-route-sort="@sort"
+                                               class="cat-side-item flex-grow-1 py-1 @(selectedCategoryId == child.Id ? "active" : "")">
+                                                <span>@child.Name</span>
+                                                <span class="cat-count-pill">@childCount</span>
+                                            </a>
+                                            @if (level3Kids.Any())
+                                            {
+                                                <button type="button" class="cat-acc-btn" data-bs-toggle="collapse" data-bs-target="#acc-@child.Id"
+                                                        aria-expanded="@(childExpanded ? "true" : "false")" aria-controls="acc-@child.Id" title="Konuları aç/kapat">
+                                                    <i class="bi bi-chevron-down"></i>
+                                                </button>
+                                            }
+                                        </div>
+                                        @if (level3Kids.Any())
+                                        {
+                                            <div class="collapse @(childExpanded ? "show" : "")" id="acc-@child.Id" data-bs-parent="#catSubAcc-@root.Id">
+                                                <div class="cat-sub-list d-flex flex-column gap-1 my-1">
+                                                    @foreach (var topic in level3Kids)
+                                                    {
+                                                        var topicCount = counts.TryGetValue(topic.Id, out var tc) ? tc : 0;
+                                                        <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@topic.Id" asp-route-search="@searchQuery" asp-route-sort="@sort"
+                                                           class="cat-side-item py-1 small @(selectedCategoryId == topic.Id ? "active" : "")">
+                                                            <span>@topic.Name</span>
+                                                            <span class="cat-count-pill">@topicCount</span>
+                                                        </a>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+                                </div>
                             </div>
                         }
                     }
@@ -161,7 +241,7 @@
         </aside>
 
         <!-- Sağ 5x5 Kurs Listesi + Pagination -->
-        <div class="col-lg-10 col-md-9">
+        <div class="col-xl-9 col-lg-9 col-md-8">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
                 <div>
                     <h2 class="fw-bold mb-0">

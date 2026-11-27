@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Udemy Admin</title>
+    <title>@ViewData["Title"] - UdemyClone Admin</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <style>
@@ -14,30 +14,19 @@
         .admin-sidebar {
             width: 260px;
             min-height: 100vh;
-            background: #111827;
+            background: #111116;
             color: #9ca3af;
             flex-shrink: 0;
         }
         .admin-brand {
-            padding: 1.25rem 1.25rem;
-            border-bottom: 1px solid #1f2937;
+            padding: 1.15rem 1.25rem;
+            border-bottom: 1px solid #27272a;
             display: flex;
             align-items: center;
-            gap: 0.65rem;
             color: #fff;
             text-decoration: none;
             font-weight: 700;
-            font-size: 1.15rem;
-        }
-        .admin-brand-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 8px;
-            background: linear-gradient(135deg, #f97316, #ea580c);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
+            font-size: 1.25rem;
         }
         .admin-nav .nav-link {
             color: #cbd5e1;
@@ -52,12 +41,12 @@
             transition: all 0.15s ease;
         }
         .admin-nav .nav-link:hover {
-            background: #1f2937;
+            background: #1f1f26;
             color: #fff;
         }
         .admin-nav .nav-link.active {
-            background: rgba(249, 115, 22, 0.16);
-            color: #fb923c;
+            background: rgba(164, 53, 240, 0.2);
+            color: #c084fc;
             font-weight: 600;
         }
         .admin-topbar {
@@ -87,8 +76,7 @@
     <div class="d-flex">
         <aside class="admin-sidebar d-flex flex-column">
             <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="admin-brand">
-                <span class="admin-brand-icon"><i class="bi bi-shield-lock-fill"></i></span>
-                <span>Udemy <span class="text-secondary fw-normal fs-6">Admin</span></span>
+                <span><span style="color: #a435f0;">Udemy</span><span class="text-white">Clone</span> <span class="text-secondary fw-normal fs-6 ms-1">Admin</span></span>
             </a>
 
             <div class="px-3 pt-3 pb-1 text-uppercase small fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.06em;">Yönetim</div>

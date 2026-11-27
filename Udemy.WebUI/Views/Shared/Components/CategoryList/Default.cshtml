@@ -1,13 +1,319 @@
-﻿@model List<Udemy.WebUI.Models.Catalogs.CategoryViewModel>
+@model List<Udemy.WebUI.Models.Catalogs.CategoryViewModel>
+@{
+    var allCategories = Model ?? new List<Udemy.WebUI.Models.Catalogs.CategoryViewModel>();
+    var rootCategories = allCategories.Where(c => string.IsNullOrEmpty(c.ParentId)).ToList();
+    var childrenLookup = allCategories
+        .Where(c => !string.IsNullOrEmpty(c.ParentId))
+        .GroupBy(c => c.ParentId!)
+        .ToDictionary(g => g.Key, g => g.ToList());
 
-@if (Model != null && Model.Any())
-{
-    foreach (var category in Model)
+    var megaTree = rootCategories.Select(r => new
     {
-        <li>
-            <a class="dropdown-item" asp-controller="Home" asp-action="Index" asp-route-categoryId="@category.Id">
-                <i class="bi bi-chevron-right me-2 text-muted small"></i>@category.Name
-            </a>
-        </li>
-    }
+        id = r.Id,
+        name = r.Name,
+        children = (childrenLookup.TryGetValue(r.Id, out var l2) ? l2 : new()).Select(s => new
+        {
+            id = s.Id,
+            name = s.Name,
+            children = (childrenLookup.TryGetValue(s.Id, out var l3) ? l3 : new()).Select(t => new
+            {
+                id = t.Id,
+                name = t.Name
+            }).ToList()
+        }).ToList()
+    }).ToList();
+
+    var megaTreeJson = System.Text.Json.JsonSerializer.Serialize(megaTree);
 }
+
+<style>
+    .nav-mega-trigger {
+        color: #ffffff;
+        background: transparent;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.45rem 0.65rem;
+        font-size: 0.95rem;
+        border-radius: 6px;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .nav-mega-trigger:hover,
+    .nav-mega-trigger.active {
+        background-color: rgba(164, 53, 240, 0.18);
+        color: #c084fc;
+    }
+    .nav-mega-trigger .mega-chevron {
+        font-size: 0.72rem;
+        transition: transform 0.2s ease;
+    }
+    .nav-mega-trigger.active .mega-chevron {
+        transform: rotate(180deg);
+    }
+
+    .nav-mega-panel {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        background: #ffffff;
+        border-bottom: 1px solid #e5e7eb;
+        box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
+        z-index: 1050;
+    }
+    .nav-mega-panel.open {
+        display: block;
+    }
+    .nav-mega-grid {
+        display: grid;
+        grid-template-columns: 260px 280px 1fr;
+        min-height: 360px;
+        max-height: 480px;
+        background: #fff;
+        border-left: 1px solid #e5e7eb;
+        border-right: 1px solid #e5e7eb;
+    }
+    .nav-mega-col {
+        padding: 0.85rem 0;
+        overflow-y: auto;
+    }
+    .nav-mega-col + .nav-mega-col {
+        border-left: 1px solid #e5e7eb;
+    }
+    .nav-mega-col-title {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #6b7280;
+        padding: 0.35rem 1.25rem 0.6rem;
+    }
+    .nav-mega-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.55rem 1.25rem;
+        font-size: 0.9rem;
+        color: #1f2937;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .nav-mega-item:hover,
+    .nav-mega-item.active {
+        background-color: #f3e8ff;
+        color: #7c3aed;
+        font-weight: 600;
+    }
+    .nav-mega-topic {
+        display: block;
+        padding: 0.45rem 1.25rem;
+        font-size: 0.88rem;
+        color: #374151;
+        text-decoration: none;
+        transition: color 0.12s ease, background-color 0.12s ease;
+    }
+    .nav-mega-topic:hover {
+        color: #7c3aed;
+        background-color: #faf5ff;
+    }
+    @@media (max-width: 991.98px) {
+        .nav-mega-grid {
+            grid-template-columns: 1fr;
+            max-height: 75vh;
+        }
+        .nav-mega-col + .nav-mega-col {
+            border-left: none;
+            border-top: 1px solid #e5e7eb;
+        }
+    }
+</style>
+
+<button type="button" class="nav-mega-trigger" id="navMegaBtn" aria-expanded="false">
+    <i class="bi bi-grid-3x3-gap"></i>
+    <span>Kategoriler</span>
+    <i class="bi bi-chevron-down mega-chevron"></i>
+</button>
+
+<div class="nav-mega-panel" id="navMegaPanel" aria-hidden="true">
+    <div class="container px-0">
+        <div class="nav-mega-grid">
+            <div class="nav-mega-col" id="navMegaCol1"></div>
+            <div class="nav-mega-col" id="navMegaCol2"></div>
+            <div class="nav-mega-col" id="navMegaCol3"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const tree = @Html.Raw(megaTreeJson);
+        const btn = document.getElementById('navMegaBtn');
+        const panel = document.getElementById('navMegaPanel');
+        const col1 = document.getElementById('navMegaCol1');
+        const col2 = document.getElementById('navMegaCol2');
+        const col3 = document.getElementById('navMegaCol3');
+        if (!btn || !panel) return;
+
+        let isOpen = false;
+        let activeRootId = tree && tree.length ? tree[0].id : null;
+        let activeSubId = null;
+
+        function courseUrl(catId) {
+            return catId
+                ? '/Home/Courses?categoryId=' + encodeURIComponent(catId)
+                : '/Home/Courses';
+        }
+
+        function renderCol3(subNode) {
+            col3.innerHTML = '';
+            const title = document.createElement('div');
+            title.className = 'nav-mega-col-title';
+            title.textContent = subNode ? (subNode.name + ' — Popüler Konular') : 'Popüler Konular';
+            col3.appendChild(title);
+
+            if (!subNode) return;
+
+            if (subNode.children && subNode.children.length > 0) {
+                subNode.children.forEach(topic => {
+                    const a = document.createElement('a');
+                    a.className = 'nav-mega-topic';
+                    a.href = courseUrl(topic.id);
+                    a.textContent = topic.name;
+                    col3.appendChild(a);
+                });
+            } else {
+                const a = document.createElement('a');
+                a.className = 'nav-mega-topic fw-semibold';
+                a.href = courseUrl(subNode.id);
+                a.textContent = subNode.name + ' kurslarını gör →';
+                col3.appendChild(a);
+            }
+        }
+
+        function renderCol2(rootNode) {
+            col2.innerHTML = '';
+            const title = document.createElement('div');
+            title.className = 'nav-mega-col-title';
+            title.textContent = rootNode ? rootNode.name : 'Alt Kategoriler';
+            col2.appendChild(title);
+
+            if (!rootNode || !rootNode.children || rootNode.children.length === 0) {
+                if (rootNode) {
+                    const a = document.createElement('a');
+                    a.className = 'nav-mega-item';
+                    a.href = courseUrl(rootNode.id);
+                    a.innerHTML = '<span>Tüm ' + rootNode.name + ' Kursları</span><i class="bi bi-arrow-right"></i>';
+                    col2.appendChild(a);
+                }
+                renderCol3(null);
+                return;
+            }
+
+            if (!activeSubId || !rootNode.children.some(c => c.id === activeSubId)) {
+                activeSubId = rootNode.children[0].id;
+            }
+
+            rootNode.children.forEach(sub => {
+                const a = document.createElement('a');
+                a.className = 'nav-mega-item' + (sub.id === activeSubId ? ' active' : '');
+                a.href = courseUrl(sub.id);
+                a.innerHTML = '<span>' + sub.name + '</span>' + (sub.children && sub.children.length ? '<i class="bi bi-chevron-right small"></i>' : '');
+                a.addEventListener('mouseenter', function () {
+                    activeSubId = sub.id;
+                    renderCol2(rootNode);
+                });
+                col2.appendChild(a);
+            });
+
+            const activeSub = rootNode.children.find(c => c.id === activeSubId) || rootNode.children[0];
+            renderCol3(activeSub);
+        }
+
+        function renderCol1() {
+            col1.innerHTML = '';
+
+            const allLink = document.createElement('a');
+            allLink.className = 'nav-mega-item fw-semibold text-primary';
+            allLink.href = courseUrl(null);
+            allLink.innerHTML = '<span><i class="bi bi-collection me-2"></i>Tüm Kurslar</span><i class="bi bi-arrow-right small"></i>';
+            col1.appendChild(allLink);
+
+            const sep = document.createElement('hr');
+            sep.className = 'my-2 mx-3';
+            col1.appendChild(sep);
+
+            const title = document.createElement('div');
+            title.className = 'nav-mega-col-title';
+            title.textContent = 'Kategoriler';
+            col1.appendChild(title);
+
+            if (!tree || !tree.length) {
+                renderCol2(null);
+                return;
+            }
+
+            tree.forEach(root => {
+                const a = document.createElement('a');
+                a.className = 'nav-mega-item' + (root.id === activeRootId ? ' active' : '');
+                a.href = courseUrl(root.id);
+                a.innerHTML = '<span>' + root.name + '</span><i class="bi bi-chevron-right small"></i>';
+                a.addEventListener('mouseenter', function () {
+                    if (activeRootId !== root.id) {
+                        activeRootId = root.id;
+                        activeSubId = null;
+                        renderCol1();
+                    }
+                });
+                col1.appendChild(a);
+            });
+
+            const activeRoot = tree.find(r => r.id === activeRootId) || tree[0];
+            renderCol2(activeRoot);
+        }
+
+        function openMenu() {
+            isOpen = true;
+            if (!activeRootId && tree && tree.length) {
+                activeRootId = tree[0].id;
+            }
+            activeSubId = null;
+            panel.classList.add('open');
+            panel.setAttribute('aria-hidden', 'false');
+            btn.classList.add('active');
+            btn.setAttribute('aria-expanded', 'true');
+            renderCol1();
+        }
+
+        function closeMenu() {
+            isOpen = false;
+            panel.classList.remove('open');
+            panel.setAttribute('aria-hidden', 'true');
+            btn.classList.remove('active');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (isOpen) {
+                closeMenu();
+            } else {
+                openMenu();
+            }
+        });
+
+        panel.addEventListener('click', function (e) {
+            e.stopPropagation();
+        });
+
+        document.addEventListener('click', function () {
+            if (isOpen) closeMenu();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && isOpen) closeMenu();
+        });
+    })();
+</script>

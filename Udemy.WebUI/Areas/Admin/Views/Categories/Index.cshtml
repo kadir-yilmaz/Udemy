@@ -58,21 +58,32 @@
                 <tbody>
                     @if (roots.Any())
                     {
-                        @foreach (var root in roots)
+                        async Task RenderCategoryTree(Udemy.WebUI.Models.Catalogs.CategoryViewModel cat, int level)
                         {
-                            var rootChildren = childrenMap.TryGetValue(root.Id, out var rc) ? rc : new List<Udemy.WebUI.Models.Catalogs.CategoryViewModel>();
-                            var rootTotal = GetTotalCount(root.Id);
-                            var rootDirect = counts.TryGetValue(root.Id, out var rd) ? rd : 0;
+                            var kids = childrenMap.TryGetValue(cat.Id, out var kc) ? kc : new List<Udemy.WebUI.Models.Catalogs.CategoryViewModel>();
+                            var totalCourses = GetTotalCount(cat.Id);
+                            var directCourses = counts.TryGetValue(cat.Id, out var dc) ? dc : 0;
+                            var padPx = 24 + (level * 28);
+                            var iconClass = level == 0
+                                ? "bi-layers-fill text-primary"
+                                : level == 1
+                                    ? "bi-folder2-open text-info"
+                                    : "bi-tag text-secondary";
+                            var nameClass = level == 0 ? "fw-bold" : level == 1 ? "fw-semibold" : "fw-normal text-dark";
                             <tr>
-                                <td class="ps-4">
+                                <td style="padding-left: @(padPx)px;">
                                     <div class="d-flex align-items-center gap-2">
-                                        <i class="bi bi-layers-fill text-primary"></i>
-                                        <span class="fw-bold">@root.Name</span>
-                                        @if (rootChildren.Any())
+                                        @if (level > 0)
                                         {
-                                            <span class="badge bg-light text-dark border">@rootChildren.Count alt</span>
+                                            <span class="text-muted">@(level == 1 ? "├─" : "└─")</span>
                                         }
-                                        <span class="badge bg-light text-secondary border rounded-pill">@rootTotal kurs</span>
+                                        <i class="bi @iconClass"></i>
+                                        <span class="@nameClass">@cat.Name</span>
+                                        @if (kids.Any())
+                                        {
+                                            <span class="badge bg-light text-dark border">@kids.Count alt</span>
+                                        }
+                                        <span class="badge bg-light text-secondary border rounded-pill">@totalCourses kurs</span>
                                     </div>
                                 </td>
                                 <td class="text-center">
@@ -80,76 +91,40 @@
                                         <input class="form-check-input category-home-toggle"
                                                type="checkbox" role="switch"
                                                style="cursor: pointer; width: 2.6em; height: 1.35em;"
-                                               data-id="@root.Id"
-                                               @(root.ShowOnHome ? "checked" : "") />
+                                               data-id="@cat.Id"
+                                               @(cat.ShowOnHome ? "checked" : "") />
                                     </div>
                                 </td>
                                 <td class="text-end pe-4">
                                     <div class="d-inline-flex gap-1">
                                         <button type="button" class="btn btn-sm btn-outline-primary" title="Düzenle"
-                                                onclick="openEditCategoryModal('@root.Id', '@Html.Raw(root.Name.Replace("'", "\\'"))', '', @(root.ShowOnHome ? "true" : "false"))">
+                                                onclick="openEditCategoryModal('@cat.Id', '@Html.Raw(cat.Name.Replace("'", "\\'"))', '@(cat.ParentId ?? "")', @(cat.ShowOnHome ? "true" : "false"))">
                                             <i class="bi bi-pencil-square"></i>
                                         </button>
                                         <button type="button" class="btn btn-sm btn-outline-success" title="Alt Kategori Ekle"
-                                                onclick="openCreateCategoryModal('@root.Id')">
+                                                onclick="openCreateCategoryModal('@cat.Id')">
                                             <i class="bi bi-plus-lg"></i>
                                         </button>
                                         <button type="button" class="btn btn-sm btn-outline-danger" title="Sil"
-                                                onclick="openDeleteCategoryModal('@root.Id', '@Html.Raw(root.Name.Replace("'", "\\'"))', @rootDirect)">
+                                                onclick="openDeleteCategoryModal('@cat.Id', '@Html.Raw(cat.Name.Replace("'", "\\'"))', @directCourses)">
                                             <i class="bi bi-trash"></i>
                                         </button>
-                                        <a asp-area="" asp-controller="Home" asp-action="Courses" asp-route-categoryId="@root.Id"
+                                        <a asp-area="" asp-controller="Home" asp-action="Courses" asp-route-categoryId="@cat.Id"
                                            target="_blank" class="btn btn-sm btn-outline-secondary" title="Sitede Gör">
                                             <i class="bi bi-box-arrow-up-right"></i>
                                         </a>
                                     </div>
                                 </td>
                             </tr>
-
-                            @foreach (var child in rootChildren)
+                            @foreach (var child in kids)
                             {
-                                var childCount = GetTotalCount(child.Id);
-                                var childDirect = counts.TryGetValue(child.Id, out var cd) ? cd : 0;
-                                <tr>
-                                    <td class="ps-5">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="text-muted">—</span>
-                                            <i class="bi bi-tag-fill text-info"></i>
-                                            <span class="fw-medium">@child.Name</span>
-                                            <span class="badge bg-light text-secondary border rounded-pill">@childCount kurs</span>
-                                        </div>
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="form-check form-switch d-inline-flex justify-content-center m-0">
-                                            <input class="form-check-input category-home-toggle"
-                                                   type="checkbox" role="switch"
-                                                   style="cursor: pointer; width: 2.6em; height: 1.35em;"
-                                                   data-id="@child.Id"
-                                                   @(child.ShowOnHome ? "checked" : "") />
-                                        </div>
-                                    </td>
-                                    <td class="text-end pe-4">
-                                        <div class="d-inline-flex gap-1">
-                                            <button type="button" class="btn btn-sm btn-outline-primary" title="Düzenle"
-                                                    onclick="openEditCategoryModal('@child.Id', '@Html.Raw(child.Name.Replace("'", "\\'"))', '@(child.ParentId ?? "")', @(child.ShowOnHome ? "true" : "false"))">
-                                                <i class="bi bi-pencil-square"></i>
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-success" title="Alt Kategori Ekle"
-                                                    onclick="openCreateCategoryModal('@child.Id')">
-                                                <i class="bi bi-plus-lg"></i>
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger" title="Sil"
-                                                    onclick="openDeleteCategoryModal('@child.Id', '@Html.Raw(child.Name.Replace("'", "\\'"))', @childDirect)">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                            <a asp-area="" asp-controller="Home" asp-action="Courses" asp-route-categoryId="@child.Id"
-                                               target="_blank" class="btn btn-sm btn-outline-secondary" title="Sitede Gör">
-                                                <i class="bi bi-box-arrow-up-right"></i>
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
+                                await RenderCategoryTree(child, level + 1);
                             }
+                        }
+
+                        @foreach (var root in roots)
+                        {
+                            await RenderCategoryTree(root, 0);
                         }
                     }
                     else

@@ -18,31 +18,78 @@ namespace Udemy.Catalog.API.Services
             var categoryCollection = database.GetCollection<Category>(options.CategoryCollectionName);
             var courseCollection = database.GetCollection<Course>(options.CourseCollectionName);
 
-            // 1. Kategorileri Kontrol Et ve Ekle
-            var categoryNames = new List<string>
+            // 1. 3 Seviyeli Varsayılan Kategori Ağacını Kontrol Et ve Ekle (İdempotent)
+            var allCategories = await categoryCollection.Find(_ => true).ToListAsync();
+
+            var defaultTree = new Dictionary<string, Dictionary<string, string[]>>
             {
-                "Yazılım",
-                "İşletme",
-                "Finans ve Muhasebe",
-                "Ofiste Verimlilik",
-                "Kişisel Gelişim",
-                "Tasarım",
-                "Pazarlama",
-                "Sağlık ve Fitness",
-                "Müzik"
+                ["Yazılım"] = new()
+                {
+                    ["Web Geliştirme"] = new[] { "React & Next.js", "ASP.NET Core", "JavaScript", "HTML & CSS" },
+                    ["Mobil Uygulama"] = new[] { "Flutter", "React Native", "Swift & iOS", "Kotlin & Android" },
+                    ["Veri Bilimi ve Yapay Zeka"] = new[] { "Python", "Makine Öğrenmesi", "Yapay Zeka (AI)", "SQL & Veri Tabanı" },
+                    ["Ağ, Güvenlik ve DevOps"] = new[] { "Docker", "Kubernetes", "Siber Güvenlik", "Etik Hackleme" }
+                },
+                ["İşletme"] = new()
+                {
+                    ["Girişimcilik"] = new[] { "Start-up Kurma", "İş Planı Hazırlama", "E-Ticaret" },
+                    ["Proje Yönetimi"] = new[] { "Agile & Scrum", "PMP Hazırlık", "Kanban" },
+                    ["Yönetim ve Strateji"] = new[] { "Liderlik", "İş Stratejisi", "Operasyon Yönetimi" }
+                },
+                ["Finans ve Muhasebe"] = new()
+                {
+                    ["Yatırım ve Borsa"] = new[] { "Borsa ve Hisse Senedi", "Teknik Analiz", "Kripto Varlıklar" },
+                    ["Muhasebe ve Vergi"] = new[] { "Genel Muhasebe", "Finansal Tablolar", "Şirket Değerleme" }
+                },
+                ["Ofiste Verimlilik"] = new()
+                {
+                    ["Microsoft Office"] = new[] { "İleri Düzey Excel", "Power BI", "PowerPoint" },
+                    ["Verimlilik Araçları"] = new[] { "Notion", "Zaman Yönetimi", "Yapay Zeka Araçları" }
+                },
+                ["Kişisel Gelişim"] = new()
+                {
+                    ["İletişim ve Liderlik"] = new[] { "Etkili İletişim", "Beden Dili", "İkna Psikolojisi" },
+                    ["Kariyer ve Odaklanma"] = new[] { "Hızlı Okuma", "Stres Yönetimi", "Mülakat Teknikleri" }
+                },
+                ["Tasarım"] = new()
+                {
+                    ["Web ve UI/UX Tasarım"] = new[] { "Figma", "UI/UX Tasarımı", "Prototipleme" },
+                    ["Grafik ve 3D Tasarım"] = new[] { "Adobe Photoshop", "Illustrator", "Blender 3D" }
+                },
+                ["Pazarlama"] = new()
+                {
+                    ["Dijital Pazarlama"] = new[] { "SEO Uzmanlığı", "Google Ads", "Meta & Sosyal Medya" },
+                    ["Marka ve İçerik"] = new[] { "İçerik Pazarlaması", "E-Posta Pazarlaması", "E-Ticaret Pazarlaması" }
+                },
+                ["Sağlık ve Fitness"] = new()
+                {
+                    ["Fitness ve Beslenme"] = new[] { "Evde Fitness", "Sporcu Beslenmesi", "Pilates" },
+                    ["Zihin ve Yoga"] = new[] { "Yoga", "Meditasyon", "Nefes Teknikleri" }
+                },
+                ["Müzik"] = new()
+                {
+                    ["Enstrümanlar"] = new[] { "Gitar", "Piyano", "Keman" },
+                    ["Müzik Prodüksiyon"] = new[] { "FL Studio", "Ableton Live", "Ses Mühendisliği" }
+                }
             };
 
-            foreach (var categoryName in categoryNames)
+            foreach (var (rootName, subCategories) in defaultTree)
             {
-                var exist = await categoryCollection.Find(x => x.Name == categoryName).AnyAsync();
-                if (!exist)
+                var rootCat = await EnsureCategoryAsync(categoryCollection, allCategories, rootName, null, showOnHome: true);
+                foreach (var (subName, topics) in subCategories)
                 {
-                    await categoryCollection.InsertOneAsync(new Category { Name = categoryName });
+                    var subCat = await EnsureCategoryAsync(categoryCollection, allCategories, subName, rootCat.Id, showOnHome: false);
+                    foreach (var topicName in topics)
+                    {
+                        await EnsureCategoryAsync(categoryCollection, allCategories, topicName, subCat.Id, showOnHome: false);
+                    }
                 }
             }
 
-            var allCategories = await categoryCollection.Find(_ => true).ToListAsync();
-            var categoryMap = allCategories.ToDictionary(c => c.Name, c => c.Id);
+            var categoryMap = allCategories
+                .Where(c => string.IsNullOrEmpty(c.ParentId))
+                .GroupBy(c => c.Name)
+                .ToDictionary(g => g.Key, g => g.First().Id);
 
             // 2. Kursları Kontrol Et ve Ekle (Eğer kurs sayısı 0 ise)
             var courseCount = await courseCollection.CountDocumentsAsync(_ => true);
@@ -316,6 +363,30 @@ namespace Udemy.Catalog.API.Services
             {
                 Console.WriteLine($"[DatabaseSeedHelper] Database already contains {courseCount} courses. Skipping course seed.");
             }
+        }
+
+        private static async Task<Category> EnsureCategoryAsync(
+            IMongoCollection<Category> collection,
+            List<Category> existing,
+            string name,
+            string? parentId,
+            bool showOnHome)
+        {
+            var found = existing.FirstOrDefault(c =>
+                string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase) &&
+                (c.ParentId ?? string.Empty) == (parentId ?? string.Empty));
+            if (found != null)
+                return found;
+
+            var created = new Category
+            {
+                Name = name,
+                ParentId = parentId,
+                ShowOnHome = showOnHome
+            };
+            await collection.InsertOneAsync(created);
+            existing.Add(created);
+            return created;
         }
     }
 }
