@@ -4,5 +4,6 @@ namespace Udemy.WebUI.Models.Catalogs
     {
         public string Id { get; set; }
         public string Name { get; set; }
+        public bool ShowOnHome { get; set; } = true;
     }
 }

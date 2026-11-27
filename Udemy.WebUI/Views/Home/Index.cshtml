@@ -1,23 +1,43 @@
 ﻿@{
-    ViewData["Title"] = "Tüm Kurslar";
+    ViewData["Title"] = "Ana Sayfa";
+    var allCategories = ViewBag.Categories as List<Udemy.WebUI.Models.Catalogs.CategoryViewModel> ?? new();
+    var homeCategories = ViewBag.HomeCategories as List<Udemy.WebUI.Models.Catalogs.CategoryViewModel> ?? new();
+    var ownedIds = ViewBag.OwnedCourseIds as List<string> ?? new();
 }
 @model List<CourseViewModel>
 
 <style>
+    .top-cat-strip {
+        background: linear-gradient(90deg, #101828 0%, #1d2939 100%);
+        border-bottom: 1px solid #2d3748;
+    }
+    .top-cat-link {
+        color: #e2e8f0;
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        padding: 0.7rem 0.9rem;
+        white-space: nowrap;
+        transition: color 0.15s ease;
+    }
+    .top-cat-link:hover {
+        color: #fb923c;
+    }
     .course-card {
-        border: none;
-        border-radius: 0;
-        transition: all 0.3s ease;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        transition: all 0.25s ease;
         overflow: hidden;
+        background: #fff;
     }
     .course-card:hover {
-        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+        transform: translateY(-3px);
     }
     .course-image-wrapper {
         position: relative;
         width: 100%;
-        padding-top: 56.25%; /* 16:9 Aspect Ratio */
+        padding-top: 56.25%;
         overflow: hidden;
         background-color: #f7f9fa;
     }
@@ -29,172 +49,117 @@
         height: 100%;
         object-fit: cover;
     }
-    .course-card .card-body {
-        padding: 1rem;
-    }
     .course-title {
-        font-size: 1rem;
+        font-size: 0.95rem;
         font-weight: 700;
         color: #1c1d1f;
-        line-height: 1.4;
+        line-height: 1.35;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        margin-bottom: 0.25rem;
+        min-height: 2.6rem;
     }
     .course-instructor {
         font-size: 0.75rem;
         color: #6a6f73;
-        margin-bottom: 0.25rem;
-    }
-    .course-description {
-        font-size: 0.8rem;
-        color: #6a6f73;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        margin-bottom: 0.5rem;
-    }
-    .course-category {
-        font-size: 0.7rem;
-        background-color: #eceb98;
-        color: #3d3c0a;
-        padding: 0.15rem 0.5rem;
-        font-weight: 600;
     }
     .course-price {
-        font-size: 1.1rem;
+        font-size: 1.05rem;
         font-weight: 700;
-        color: #1c1d1f;
+        color: #ea580c;
     }
-    .course-price-old {
-        font-size: 0.9rem;
-        color: #6a6f73;
-        text-decoration: line-through;
-        margin-left: 0.5rem;
-    }
-    .bestseller-badge {
-        background-color: #eceb98;
-        color: #3d3c0a;
-        font-size: 0.7rem;
-        font-weight: 700;
-        padding: 0.25rem 0.5rem;
-        display: inline-block;
-        margin-bottom: 0.5rem;
-    }
-    .section-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: #1c1d1f;
-        margin-bottom: 1rem;
-    }
-    .category-pill {
-        border-radius: 20px;
-        padding: 0.4rem 1rem;
-        font-size: 0.85rem;
+    .see-all-link {
+        color: #ea580c;
         font-weight: 600;
+        font-size: 0.9rem;
         text-decoration: none;
-        white-space: nowrap;
-        transition: all 0.2s ease;
     }
-    .category-scroll {
-        overflow-x: auto;
-        padding-bottom: 0.5rem;
-    }
-    .category-scroll::-webkit-scrollbar {
-        height: 4px;
-    }
-    .category-scroll::-webkit-scrollbar-thumb {
-        background-color: #d1d7dc;
-        border-radius: 4px;
+    .see-all-link:hover {
+        text-decoration: underline;
+        color: #c2410c;
     }
 </style>
 
-<div class="container py-4">
-    <!-- Category Filter Pills -->
-    @if (ViewBag.Categories != null)
-    {
-        <div class="category-scroll d-flex gap-2 mb-4">
-            <a asp-controller="Home" asp-action="Index" 
-               class="category-pill @(string.IsNullOrEmpty(ViewBag.SelectedCategoryId as string) ? "btn btn-dark text-white" : "btn btn-outline-dark")">
-                Tümü
-            </a>
-            @foreach (var cat in (List<Udemy.WebUI.Models.Catalogs.CategoryViewModel>)ViewBag.Categories)
+@if (allCategories.Any())
+{
+    <div class="top-cat-strip">
+        <div class="container d-flex align-items-center justify-content-center gap-2 overflow-auto">
+            <a asp-controller="Home" asp-action="Courses" class="top-cat-link fw-semibold">Tüm Kurslar</a>
+            @foreach (var cat in allCategories)
             {
-                <a asp-controller="Home" asp-action="Index" asp-route-categoryId="@cat.Id" 
-                   class="category-pill @(ViewBag.SelectedCategoryId == cat.Id ? "btn btn-dark text-white" : "btn btn-outline-dark")">
-                    @cat.Name
-                </a>
+                <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@cat.Id" class="top-cat-link">@cat.Name</a>
             }
         </div>
+    </div>
+}
+
+<div class="container py-4">
+    @{
+        var anySectionRendered = false;
     }
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="section-title mb-0">
-            @if (!string.IsNullOrEmpty(ViewBag.SearchQuery as string))
-            {
-                <span>"@ViewBag.SearchQuery" için Arama Sonuçları</span>
-            }
-            else if (!string.IsNullOrEmpty(ViewBag.SelectedCategoryName as string))
-            {
-                <span>@ViewBag.SelectedCategoryName Kursları</span>
-            }
-            else
-            {
-                <span>Tüm Kurslar</span>
-            }
-        </h2>
-        <span class="text-muted small">@Model?.Count() kurs bulundu</span>
-    </div>
-    
-    @if (Model != null && Model.Any())
+    @foreach (var cat in homeCategories)
     {
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3">
-            @foreach (var item in Model)
-            {
-                <div class="col">
-                    <a asp-controller="Home" asp-action="Detail" asp-route-id="@item.Id" class="text-decoration-none">
-                        <div class="card course-card h-100">
-                            <div class="course-image-wrapper">
-                                <img src="@(item.StockPictureUrl ?? "https://via.placeholder.com/480x270?text=Kurs+Resmi")"
-                                     alt="@item.Name"
-                                     onerror="this.onerror=null;this.src='https://via.placeholder.com/480x270?text=Kurs+Resmi';">
-                            </div>
-                            <div class="card-body d-flex flex-column">
-                                <h5 class="course-title">@item.Name</h5>
-                                <div class="course-instructor">
-                                    @(item.UserName ?? "Eğitmen")
+        var catCourses = (Model ?? new List<CourseViewModel>())
+            .Where(c => c.CategoryId == cat.Id)
+            .Take(5)
+            .ToList();
+
+        if (!catCourses.Any()) continue;
+        anySectionRendered = true;
+
+        <section class="mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0 text-dark">@cat.Name</h4>
+                <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@cat.Id" class="see-all-link">
+                    Tüm @cat.Name Kurslarını Gör &gt;
+                </a>
+            </div>
+
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3">
+                @foreach (var item in catCourses)
+                {
+                    <div class="col">
+                        <a asp-controller="Home" asp-action="Detail" asp-route-id="@item.Id" class="text-decoration-none">
+                            <div class="card course-card h-100">
+                                <div class="course-image-wrapper">
+                                    <img src="@(item.StockPictureUrl ?? "https://via.placeholder.com/480x270?text=Kurs+Resmi")"
+                                         alt="@item.Name"
+                                         onerror="this.onerror=null;this.src='https://via.placeholder.com/480x270?text=Kurs+Resmi';">
                                 </div>
-                                <p class="course-description">@item.ShortDescription</p>
-                                <span class="course-category mb-2">@(item.Category?.Name ?? "Genel")</span>
-                                <div class="mt-auto d-flex justify-content-between align-items-center">
-                                    @if (ViewBag.OwnedCourseIds != null && ((List<string>)ViewBag.OwnedCourseIds).Contains(item.Id))
-                                    {
-                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
-                                            <i class="bi bi-check-circle-fill me-1"></i>SAHİPSİNİZ
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="course-price">₺@item.Price.ToString("N2")</span>
-                                    }
+                                <div class="card-body d-flex flex-column p-3">
+                                    <h6 class="course-title mb-1">@item.Name</h6>
+                                    <div class="course-instructor mb-2">@(item.UserName ?? "Eğitmen")</div>
+                                    <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                                        @if (ownedIds.Contains(item.Id))
+                                        {
+                                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+                                                <i class="bi bi-check-circle-fill me-1"></i>SAHİPSİNİZ
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="course-price">₺@item.Price.ToString("N2")</span>
+                                        }
+                                        <span class="badge bg-light text-secondary border small">@(item.Feature?.Duration ?? 0) saat</span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    </a>
-                </div>
-            }
-        </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </section>
     }
-    else
+
+    @if (!anySectionRendered)
     {
         <div class="text-center py-5">
             <i class="bi bi-collection-play" style="font-size: 4rem; color: #d1d7dc;"></i>
-            <h4 class="mt-3 text-muted">Kurs bulunamadı</h4>
-            <p class="text-muted">Seçilen kategori veya arama kriterine uygun kurs bulunmamaktadır.</p>
-            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-sm mt-2">Tüm Kursları Göster</a>
+            <h4 class="mt-3 text-muted">Ana sayfada gösterilecek kategori seçilmedi</h4>
+            <p class="text-muted">Eğitmen Paneli → Kategori Yönetimi üzerinden ana sayfada görünecek kategorileri aktif edebilirsiniz.</p>
+            <a asp-controller="Home" asp-action="Courses" class="btn btn-primary btn-sm mt-2">Tüm Kursları Gör</a>
         </div>
     }
 </div>
@@ -210,7 +175,7 @@
                     </div>
                     <h3 class="fw-bold mb-3">Ödeme Başarılı!</h3>
                     <p class="text-muted mb-4">Siparişiniz başarıyla oluşturuldu. Teşekkür ederiz.</p>
-                    
+
                     @if (TempData["OrderId"] != null)
                     {
                         <div class="alert alert-light border d-inline-block px-4 py-2 mb-4">
@@ -225,9 +190,8 @@
             </div>
         </div>
     </div>
-    
+
     <script>
-        // Wait for DOM to load then show modal
         document.addEventListener("DOMContentLoaded", function () {
             var myModal = new bootstrap.Modal(document.getElementById('orderSuccessModal'));
             myModal.show();

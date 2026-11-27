@@ -45,6 +45,18 @@ namespace Udemy.WebUI.Services.Concrete
             return response.IsSuccessStatusCode;
         }
 
+        public async Task<bool> UpdateCategoryShowOnHomeAsync(string categoryId, bool showOnHome)
+        {
+            var response = await _client.PutAsJsonAsync($"categories/{categoryId}/show-on-home", showOnHome);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> CreateCategoryAsync(string name)
+        {
+            var response = await _client.PostAsJsonAsync("categories", new { Name = name });
+            return response.IsSuccessStatusCode;
+        }
+
         public async Task<List<CategoryViewModel>> GetAllCategoryAsync()
         {
             var response = await _client.GetAsync("categories");

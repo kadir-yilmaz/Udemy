@@ -19,5 +19,9 @@ namespace Udemy.WebUI.Services.Abstract
         Task<bool> UpdateCourseAsync(CourseUpdateInput courseUpdateInput);
 
         Task<bool> DeleteCourseAsync(string courseId);
+
+        Task<bool> UpdateCategoryShowOnHomeAsync(string categoryId, bool showOnHome);
+
+        Task<bool> CreateCategoryAsync(string name);
     }
 }

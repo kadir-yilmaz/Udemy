@@ -10,6 +10,9 @@ namespace Udemy.Catalog.API.Models
         public string Id { get; set; }
 
         public string Name { get; set; }
+
+        [BsonDefaultValue(true)]
+        public bool ShowOnHome { get; set; } = true;
     }
 
 

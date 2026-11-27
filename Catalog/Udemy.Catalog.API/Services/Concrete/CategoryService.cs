@@ -47,5 +47,12 @@ namespace Udemy.Catalog.API.Services.Concrete
 
             return _mapper.Map<CategoryDto>(category);
         }
+
+        public async Task<bool> UpdateShowOnHomeAsync(string id, bool showOnHome)
+        {
+            var update = Builders<Category>.Update.Set(x => x.ShowOnHome, showOnHome);
+            var result = await _categoryCollection.UpdateOneAsync(x => x.Id == id, update);
+            return result.MatchedCount > 0;
+        }
     }
 }

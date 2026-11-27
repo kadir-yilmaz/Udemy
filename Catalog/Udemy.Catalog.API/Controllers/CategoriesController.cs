@@ -50,5 +50,16 @@ namespace Udemy.Catalog.API.Controllers
 
             return CreatedAtAction(nameof(GetById), new { id = createdCategory.Id }, createdCategory);
         }
+
+        // PUT api/categories/{id}/show-on-home
+        [HttpPut("{id}/show-on-home")]
+        public async Task<IActionResult> UpdateShowOnHome(string id, [FromBody] bool showOnHome)
+        {
+            var updated = await _categoryService.UpdateShowOnHomeAsync(id, showOnHome);
+            if (!updated)
+                return NotFound(new { Message = "Category not found." });
+
+            return NoContent();
+        }
     }
 }

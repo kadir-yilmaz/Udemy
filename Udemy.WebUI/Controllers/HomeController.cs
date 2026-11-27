@@ -25,12 +25,36 @@ namespace Udemy.WebUI.Controllers
 
         public async Task<IActionResult> Index(string? categoryId = null, string? search = null)
         {
+            if (!string.IsNullOrEmpty(categoryId) || !string.IsNullOrEmpty(search))
+            {
+                return RedirectToAction(nameof(Courses), new { categoryId, search });
+            }
+
             var courses = await _catalogService.GetAllCourseAsync() ?? new List<Models.Catalogs.CourseViewModel>();
             var categories = await _catalogService.GetAllCategoryAsync() ?? new List<Models.Catalogs.CategoryViewModel>();
-            
+
+            ViewBag.Categories = categories;
+            ViewBag.HomeCategories = categories.Where(c => c.ShowOnHome).ToList();
+            ViewBag.OwnedCourseIds = await _orderService.GetOwnedCourseIds();
+
+            return View(courses);
+        }
+
+        public async Task<IActionResult> Courses(string? categoryId = null, string? search = null, string? sort = null)
+        {
+            var allCourses = await _catalogService.GetAllCourseAsync() ?? new List<Models.Catalogs.CourseViewModel>();
+            var categories = await _catalogService.GetAllCategoryAsync() ?? new List<Models.Catalogs.CategoryViewModel>();
+
+            ViewBag.TotalCourseCount = allCourses.Count;
+            ViewBag.CategoryCounts = allCourses
+                .GroupBy(c => c.CategoryId)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            var filtered = allCourses.AsEnumerable();
+
             if (!string.IsNullOrEmpty(categoryId))
             {
-                courses = courses.Where(x => x.CategoryId == categoryId).ToList();
+                filtered = filtered.Where(x => x.CategoryId == categoryId);
                 var selectedCat = categories.FirstOrDefault(x => x.Id == categoryId);
                 ViewBag.SelectedCategoryName = selectedCat?.Name;
                 ViewBag.SelectedCategoryId = categoryId;
@@ -38,19 +62,25 @@ namespace Udemy.WebUI.Controllers
 
             if (!string.IsNullOrEmpty(search))
             {
-                courses = courses.Where(x => 
+                filtered = filtered.Where(x =>
                     (x.Name != null && x.Name.Contains(search, StringComparison.OrdinalIgnoreCase)) ||
                     (x.Description != null && x.Description.Contains(search, StringComparison.OrdinalIgnoreCase)) ||
-                    (x.UserName != null && x.UserName.Contains(search, StringComparison.OrdinalIgnoreCase))
-                ).ToList();
+                    (x.UserName != null && x.UserName.Contains(search, StringComparison.OrdinalIgnoreCase)));
                 ViewBag.SearchQuery = search;
             }
 
+            filtered = sort switch
+            {
+                "price_asc" => filtered.OrderBy(x => x.Price),
+                "price_desc" => filtered.OrderByDescending(x => x.Price),
+                _ => filtered
+            };
+
+            ViewBag.Sort = sort;
             ViewBag.Categories = categories;
-            var ownedCourseIds = await _orderService.GetOwnedCourseIds();
-            ViewBag.OwnedCourseIds = ownedCourseIds;
-            
-            return View(courses);
+            ViewBag.OwnedCourseIds = await _orderService.GetOwnedCourseIds();
+
+            return View(filtered.ToList());
         }
 
         public async Task<IActionResult> Detail(string id)
