@@ -62,7 +62,10 @@ namespace Udemy.NewIdentityServer
                 .AddAspNetIdentity<ApplicationUser>()
                 .AddResourceOwnerValidator<IdentityResourceOwnerPasswordValidator>()
                 .AddProfileService<IdentityProfileService>()
-                .AddDeveloperSigningCredential();
+                .AddSigningCredential(
+                    SigningKeyHelper.GetOrCreateRsaSigningKey(
+                        builder.Configuration.GetConnectionString("DefaultConnection")!),
+                    IdentityServerConstants.RsaSigningAlgorithm.RS256);
 
             return builder.Build();
         }

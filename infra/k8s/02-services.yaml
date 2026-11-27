@@ -1,11 +1,11 @@
-# 1. IdentityServer (30001) - Tek replica: AddDeveloperSigningCredential JWK anahtari tutarliligi icin
+# 1. IdentityServer (30001) - RSA imzalama anahtari SQL Server'da ortak tutulur
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: udemy-identityserver
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-identityserver
