@@ -11,14 +11,17 @@
     {
         id = r.Id,
         name = r.Name,
+        url = Udemy.WebUI.Extensions.SlugHelper.BuildCategoryUrl(r.Name, r.Id),
         children = (childrenLookup.TryGetValue(r.Id, out var l2) ? l2 : new()).Select(s => new
         {
             id = s.Id,
             name = s.Name,
+            url = Udemy.WebUI.Extensions.SlugHelper.BuildCategoryUrl(s.Name, s.Id),
             children = (childrenLookup.TryGetValue(s.Id, out var l3) ? l3 : new()).Select(t => new
             {
                 id = t.Id,
-                name = t.Name
+                name = t.Name,
+                url = Udemy.WebUI.Extensions.SlugHelper.BuildCategoryUrl(t.Name, t.Id)
             }).ToList()
         }).ToList()
     }).ToList();
@@ -180,14 +183,14 @@
                 subNode.children.forEach(topic => {
                     const a = document.createElement('a');
                     a.className = 'nav-mega-topic';
-                    a.href = courseUrl(topic.id);
+                    a.href = topic.url || courseUrl(topic.id);
                     a.textContent = topic.name;
                     col3.appendChild(a);
                 });
             } else {
                 const a = document.createElement('a');
                 a.className = 'nav-mega-topic fw-semibold';
-                a.href = courseUrl(subNode.id);
+                a.href = subNode.url || courseUrl(subNode.id);
                 a.textContent = subNode.name + ' kurslarını gör →';
                 col3.appendChild(a);
             }
@@ -204,7 +207,7 @@
                 if (rootNode) {
                     const a = document.createElement('a');
                     a.className = 'nav-mega-item';
-                    a.href = courseUrl(rootNode.id);
+                    a.href = rootNode.url || courseUrl(rootNode.id);
                     a.innerHTML = '<span>Tüm ' + rootNode.name + ' Kursları</span><i class="bi bi-arrow-right"></i>';
                     col2.appendChild(a);
                 }
@@ -219,7 +222,7 @@
             rootNode.children.forEach(sub => {
                 const a = document.createElement('a');
                 a.className = 'nav-mega-item' + (sub.id === activeSubId ? ' active' : '');
-                a.href = courseUrl(sub.id);
+                a.href = sub.url || courseUrl(sub.id);
                 a.innerHTML = '<span>' + sub.name + '</span>' + (sub.children && sub.children.length ? '<i class="bi bi-chevron-right small"></i>' : '');
                 a.addEventListener('mouseenter', function () {
                     activeSubId = sub.id;
@@ -258,7 +261,7 @@
             tree.forEach(root => {
                 const a = document.createElement('a');
                 a.className = 'nav-mega-item' + (root.id === activeRootId ? ' active' : '');
-                a.href = courseUrl(root.id);
+                a.href = root.url || courseUrl(root.id);
                 a.innerHTML = '<span>' + root.name + '</span><i class="bi bi-chevron-right small"></i>';
                 a.addEventListener('mouseenter', function () {
                     if (activeRootId !== root.id) {

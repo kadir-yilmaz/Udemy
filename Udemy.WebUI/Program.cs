@@ -59,8 +59,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<CourseCreateInputValidator>();
 
-// MVC
+// MVC + SEO Slug Route Constraints
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<RouteOptions>(options =>
+{
+    options.LowercaseUrls = true;
+    options.ConstraintMap.Add("courseSlug", typeof(Udemy.WebUI.Extensions.CourseSlugConstraint));
+    options.ConstraintMap.Add("categorySlug", typeof(Udemy.WebUI.Extensions.CategorySlugConstraint));
+});
 
 // Toast Notifications (AspNetCoreHero.ToastNotification - sag altta)
 builder.Services.AddNotyf(config =>
@@ -87,6 +93,16 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseNotyf();
+
+app.MapControllerRoute(
+    name: "course-detail-seo",
+    pattern: "{slug:courseSlug}",
+    defaults: new { controller = "Home", action = "DetailBySlug" });
+
+app.MapControllerRoute(
+    name: "category-seo",
+    pattern: "{slug:categorySlug}",
+    defaults: new { controller = "Home", action = "CoursesBySlug" });
 
 app.MapControllerRoute(
     name: "areas",

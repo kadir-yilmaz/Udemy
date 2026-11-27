@@ -5,36 +5,48 @@
 @model CourseViewModel
 
 <style>
-    .course-hero {
-        background: linear-gradient(135deg, #1c1d1f 0%, #2d2f31 100%);
-        color: #fff;
-        padding: 2rem 0;
-        margin: -1rem -15px 2rem -15px;
+    .course-hero-card {
+        background: linear-gradient(135deg, #faf7ff 0%, #f3e8ff 100%);
+        border: 1px solid #e9d5ff;
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
     }
-    .course-hero-content {
-        max-width: 700px;
+    .course-hero-card h1 {
+        font-size: 1.9rem;
+        font-weight: 800;
+        color: #111827;
+        line-height: 1.25;
+        margin-bottom: 0.85rem;
     }
-    .course-hero h1 {
-        font-size: 2rem;
-        font-weight: 700;
-        margin-bottom: 1rem;
+    .course-hero-card .course-meta {
+        font-size: 0.88rem;
+        color: #4b5563;
     }
-    .course-hero .course-meta {
-        font-size: 0.9rem;
-        color: #cec0fc;
-    }
-    .course-hero .badge {
-        background-color: #eceb98;
-        color: #3d3c0a;
+    .course-cat-badge {
+        display: inline-block;
+        background-color: #ede9fe;
+        color: #6d28d9;
         font-weight: 600;
+        font-size: 0.78rem;
+        padding: 0.35rem 0.8rem;
+        border-radius: 999px;
+        text-decoration: none;
+    }
+    .course-cat-badge:hover {
+        background-color: #ddd6fe;
+        color: #5b21b6;
     }
     .course-sidebar {
         position: sticky;
-        top: 80px;
+        top: 84px;
     }
     .course-card {
-        border: 1px solid #d1d7dc;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
     }
     .course-image-preview {
         width: 100%;
@@ -43,17 +55,19 @@
     }
     .course-price {
         font-size: 2rem;
-        font-weight: 700;
-        color: #1c1d1f;
+        font-weight: 800;
+        color: #111827;
     }
     .btn-add-cart {
         background-color: #a435f0;
         color: #fff;
         border: none;
+        border-radius: 10px;
         padding: 0.85rem;
         font-weight: 700;
         width: 100%;
         font-size: 1rem;
+        transition: background-color 0.15s ease;
     }
     .btn-add-cart:hover {
         background-color: #8710d8;
@@ -63,8 +77,8 @@
         font-size: 0.9rem;
     }
     .course-includes li {
-        padding: 0.5rem 0;
-        border-bottom: 1px solid #e8e9eb;
+        padding: 0.55rem 0;
+        border-bottom: 1px solid #f3f4f6;
     }
     .course-includes li:last-child {
         border-bottom: none;
@@ -72,32 +86,77 @@
     .section-title {
         font-size: 1.25rem;
         font-weight: 700;
-        color: #1c1d1f;
+        color: #111827;
         margin-bottom: 1rem;
     }
     .course-description {
         line-height: 1.8;
-        color: #1c1d1f;
+        color: #374151;
     }
     .feature-badge {
         display: inline-flex;
         align-items: center;
-        background: #f7f9fa;
-        padding: 0.5rem 1rem;
-        border-radius: 4px;
+        background: #faf7ff;
+        border: 1px solid #ede9fe;
+        color: #374151;
+        padding: 0.5rem 0.95rem;
+        border-radius: 10px;
         margin-right: 0.5rem;
         margin-bottom: 0.5rem;
+        font-size: 0.9rem;
     }
     .feature-badge i {
         margin-right: 0.5rem;
-        color: #5624d0;
+        color: #7c3aed;
+    }
+    #courseContentAccordion .accordion-button:not(.collapsed) {
+        background-color: #f3e8ff;
+        color: #5b21b6;
+        box-shadow: none;
+    }
+    #courseContentAccordion .accordion-button:focus {
+        box-shadow: 0 0 0 0.2rem rgba(164, 53, 240, 0.2);
+        border-color: #d8b4fe;
     }
 </style>
 
-<!-- Hero Section -->
-<div class="course-hero">
-    <div class="container">
-        <div class="row">
+<!-- Hero Card -->
+<div class="course-hero-card mt-2">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <a asp-controller="Home" asp-action="Index" class="text-muted text-decoration-none small">Ana Sayfa</a>
+        <span class="text-muted small">/</span>
+        @if (Model.Category != null)
+        {
+            <a href="@Udemy.WebUI.Extensions.SlugHelper.BuildCategoryUrl(Model.Category.Name, Model.Category.Id)" class="course-cat-badge">@Model.Category.Name</a>
+        }
+        else
+        {
+            <span class="course-cat-badge">Genel</span>
+        }
+    </div>
+    <h1>@Model.Name</h1>
+    <p class="text-secondary fs-6 mb-3" style="max-width: 780px;">@Model.ShortDescription</p>
+    <div class="course-meta d-flex flex-wrap align-items-center gap-4">
+        <span>
+            <i class="bi bi-person-circle me-1" style="color: #7c3aed;"></i>
+            Eğitmen:
+            <a asp-controller="Instructor" asp-action="Profile" asp-route-id="@Model.UserId" asp-route-name="@Model.UserName" class="text-decoration-none fw-bold" style="color: #7c3aed;">
+                @(Model.UserName ?? "Eğitmen")
+            </a>
+        </span>
+        @if (Model.Feature?.Duration > 0)
+        {
+            <span><i class="bi bi-clock me-1" style="color: #7c3aed;"></i> @Model.Feature.Duration saat içerik</span>
+        }
+        @if (Model.CreatedTime.Year > 1900)
+        {
+            <span><i class="bi bi-calendar3 me-1" style="color: #7c3aed;"></i> @Model.CreatedTime.ToString("dd MMMM yyyy")</span>
+        }
+    </div>
+</div>
+
+<div class="container px-0">
+    <div class="row g-4">
             <div class="col-lg-8">
                 <div class="course-hero-content">
                     <span class="badge mb-3">@(Model.Category?.Name ?? "Genel")</span>
@@ -159,7 +218,7 @@
                     <h3 class="section-title mb-3">Kurs İçeriği</h3>
                     <div class="d-flex justify-content-between small text-muted mb-2">
                         <span>21 bölüm • 121 ders • 24 sa 1 dak toplam uzunluk</span>
-                        <a href="#" class="text-decoration-none fw-bold">Tüm bölümleri genişlet</a>
+                        <a href="#" class="text-decoration-none fw-bold" style="color: #7c3aed;">Tüm bölümleri genişlet</a>
                     </div>
                     
                     <div class="accordion" id="courseContentAccordion">
@@ -284,6 +343,13 @@
                                     <i class="bi bi-calendar-check me-1"></i>Satın alma: @(((DateTime)ViewBag.PurchaseDate).ToString("dd MMMM yyyy"))
                                 </p>
                             }
+                        }
+                        else if (ViewBag.InBasket == true)
+                        {
+                            <a asp-controller="Basket" asp-action="Index" class="btn btn-dark w-100 fw-bold py-3 mb-2" style="background-color: #111116; border-color: #111116;">
+                                <i class="bi bi-cart-check-fill me-2" style="color: #c084fc;"></i>Sepete Git
+                            </a>
+                            <p class="text-center text-muted small mb-3">Bu kurs zaten sepetinizde</p>
                         }
                         else
                         {

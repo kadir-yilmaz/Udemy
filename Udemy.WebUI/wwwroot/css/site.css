@@ -65,10 +65,25 @@ html {
 }
 
 .navbar-udemy .nav-action-link {
-  color: #e4e4e7;
-  transition: color 0.15s ease;
+  color: #e4e4e7 !important;
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-.navbar-udemy .nav-action-link:hover {
-  color: #c084fc;
+.navbar-udemy .nav-action-link:hover,
+.navbar-udemy .nav-action-link:focus,
+.navbar-udemy .dropdown-toggle.show {
+  color: #c084fc !important;
+  background-color: rgba(164, 53, 240, 0.16);
+}
+
+.navbar-udemy .dropdown-menu-dark {
+  background-color: #18181b;
+  border: 1px solid #27272a;
+}
+
+.navbar-udemy .dropdown-menu-dark .dropdown-item:hover,
+.navbar-udemy .dropdown-menu-dark .dropdown-item:focus {
+  background-color: rgba(164, 53, 240, 0.22);
+  color: #e9d5ff;
 }

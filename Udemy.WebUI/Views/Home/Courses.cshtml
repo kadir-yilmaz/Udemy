@@ -179,7 +179,7 @@
                         var level2Kids = childrenMap.TryGetValue(root.Id, out var l2List) ? l2List : new();
                         var rootExpanded = activePathIds.Contains(root.Id);
                         <div class="cat-acc-row">
-                            <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@root.Id" asp-route-search="@searchQuery" asp-route-sort="@sort"
+                            <a href="@Udemy.WebUI.Extensions.SlugHelper.BuildCategoryUrl(root.Name, root.Id)"
                                class="cat-side-item flex-grow-1 @(selectedCategoryId == root.Id ? "active" : "")">
                                 <span>@root.Name</span>
                                 <span class="cat-count-pill">@rootCount</span>
@@ -202,7 +202,7 @@
                                         var level3Kids = childrenMap.TryGetValue(child.Id, out var l3List) ? l3List : new();
                                         var childExpanded = activePathIds.Contains(child.Id);
                                         <div class="cat-acc-row">
-                                            <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@child.Id" asp-route-search="@searchQuery" asp-route-sort="@sort"
+                                            <a href="@Udemy.WebUI.Extensions.SlugHelper.BuildCategoryUrl(child.Name, child.Id)"
                                                class="cat-side-item flex-grow-1 py-1 @(selectedCategoryId == child.Id ? "active" : "")">
                                                 <span>@child.Name</span>
                                                 <span class="cat-count-pill">@childCount</span>
@@ -222,7 +222,7 @@
                                                     @foreach (var topic in level3Kids)
                                                     {
                                                         var topicCount = counts.TryGetValue(topic.Id, out var tc) ? tc : 0;
-                                                        <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@topic.Id" asp-route-search="@searchQuery" asp-route-sort="@sort"
+                                                        <a href="@Udemy.WebUI.Extensions.SlugHelper.BuildCategoryUrl(topic.Name, topic.Id)"
                                                            class="cat-side-item py-1 small @(selectedCategoryId == topic.Id ? "active" : "")">
                                                             <span>@topic.Name</span>
                                                             <span class="cat-count-pill">@topicCount</span>
@@ -278,7 +278,7 @@
                     @foreach (var item in Model)
                     {
                         <div class="col">
-                            <a asp-controller="Home" asp-action="Detail" asp-route-id="@item.Id" class="text-decoration-none">
+                            <a href="@Udemy.WebUI.Extensions.SlugHelper.BuildCourseUrl(item.Name, item.Id)" class="text-decoration-none">
                                 <div class="card course-card h-100">
                                     <div class="course-image-wrapper">
                                         <img src="@(item.StockPictureUrl ?? "https://via.placeholder.com/480x270?text=Kurs+Resmi")"

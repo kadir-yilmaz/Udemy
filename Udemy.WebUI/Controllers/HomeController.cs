@@ -12,15 +12,18 @@ namespace Udemy.WebUI.Controllers
         private readonly ILogger<HomeController> _logger;
         private readonly ICatalogService _catalogService;
         private readonly IOrderService _orderService;
+        private readonly IBasketService _basketService;
 
         public HomeController(
             ILogger<HomeController> logger, 
             ICatalogService catalogService,
-            IOrderService orderService)
+            IOrderService orderService,
+            IBasketService basketService)
         {
             _logger = logger;
             _catalogService = catalogService;
             _orderService = orderService;
+            _basketService = basketService;
         }
 
         public async Task<IActionResult> Index(string? categoryId = null, string? search = null)
@@ -114,7 +117,25 @@ namespace Udemy.WebUI.Controllers
             ViewBag.Categories = categories;
             ViewBag.OwnedCourseIds = await _orderService.GetOwnedCourseIds();
 
-            return View(pagedCourses);
+            return View("Courses", pagedCourses);
+        }
+
+        public async Task<IActionResult> CoursesBySlug(string slug, string? search = null, string? sort = null, int page = 1)
+        {
+            var (_, categoryId) = Udemy.WebUI.Extensions.SlugHelper.ParseCategorySlug(slug);
+            if (string.IsNullOrEmpty(categoryId))
+                return RedirectToAction(nameof(Courses));
+
+            return await Courses(categoryId, search, sort, page);
+        }
+
+        public async Task<IActionResult> DetailBySlug(string slug)
+        {
+            var (_, id) = Udemy.WebUI.Extensions.SlugHelper.ParseProductSlug(slug);
+            if (string.IsNullOrEmpty(id))
+                return RedirectToAction(nameof(Index));
+
+            return await Detail(id);
         }
 
         public async Task<IActionResult> Detail(string id)
@@ -130,8 +151,23 @@ namespace Udemy.WebUI.Controllers
             var ownership = await _orderService.CheckCourseOwnership(id);
             ViewBag.IsOwned = ownership.Owns;
             ViewBag.PurchaseDate = ownership.PurchaseDate;
-            
-            return View(course);
+
+            var inBasket = false;
+            if (!ownership.Owns)
+            {
+                try
+                {
+                    var basket = await _basketService.Get();
+                    inBasket = basket?.BasketItems?.Any(x => x.CourseId == id) == true;
+                }
+                catch
+                {
+                    inBasket = false;
+                }
+            }
+            ViewBag.InBasket = inBasket;
+
+            return View("Detail", course);
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
