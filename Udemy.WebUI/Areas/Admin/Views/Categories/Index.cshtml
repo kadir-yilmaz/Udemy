@@ -37,7 +37,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h3 class="fw-bold mb-1">Kategoriler</h3>
-        <p class="text-muted small mb-0">Üst/alt kategori hiyerarşisi oluşturabilir, ana sayfada 5'li satır olarak gösterilecekleri seçebilirsiniz.</p>
+        <p class="text-muted small mb-0">Üst/alt kategori hiyerarşisi oluşturabilir, düzenleyebilir ve ana sayfada 5'li satır olarak gösterilecekleri seçebilirsiniz.</p>
     </div>
     <button type="button" class="btn btn-outline-primary" onclick="openCreateCategoryModal('')">
         <i class="bi bi-plus-lg me-1"></i> Yeni Kategori
@@ -62,6 +62,7 @@
                         {
                             var rootChildren = childrenMap.TryGetValue(root.Id, out var rc) ? rc : new List<Udemy.WebUI.Models.Catalogs.CategoryViewModel>();
                             var rootTotal = GetTotalCount(root.Id);
+                            var rootDirect = counts.TryGetValue(root.Id, out var rd) ? rd : 0;
                             <tr>
                                 <td class="ps-4">
                                     <div class="d-flex align-items-center gap-2">
@@ -85,9 +86,17 @@
                                 </td>
                                 <td class="text-end pe-4">
                                     <div class="d-inline-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" title="Düzenle"
+                                                onclick="openEditCategoryModal('@root.Id', '@Html.Raw(root.Name.Replace("'", "\\'"))', '', @(root.ShowOnHome ? "true" : "false"))">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
                                         <button type="button" class="btn btn-sm btn-outline-success" title="Alt Kategori Ekle"
                                                 onclick="openCreateCategoryModal('@root.Id')">
                                             <i class="bi bi-plus-lg"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" title="Sil"
+                                                onclick="openDeleteCategoryModal('@root.Id', '@Html.Raw(root.Name.Replace("'", "\\'"))', @rootDirect)">
+                                            <i class="bi bi-trash"></i>
                                         </button>
                                         <a asp-area="" asp-controller="Home" asp-action="Courses" asp-route-categoryId="@root.Id"
                                            target="_blank" class="btn btn-sm btn-outline-secondary" title="Sitede Gör">
@@ -100,6 +109,7 @@
                             @foreach (var child in rootChildren)
                             {
                                 var childCount = GetTotalCount(child.Id);
+                                var childDirect = counts.TryGetValue(child.Id, out var cd) ? cd : 0;
                                 <tr>
                                     <td class="ps-5">
                                         <div class="d-flex align-items-center gap-2">
@@ -120,9 +130,17 @@
                                     </td>
                                     <td class="text-end pe-4">
                                         <div class="d-inline-flex gap-1">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" title="Düzenle"
+                                                    onclick="openEditCategoryModal('@child.Id', '@Html.Raw(child.Name.Replace("'", "\\'"))', '@(child.ParentId ?? "")', @(child.ShowOnHome ? "true" : "false"))">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
                                             <button type="button" class="btn btn-sm btn-outline-success" title="Alt Kategori Ekle"
                                                     onclick="openCreateCategoryModal('@child.Id')">
                                                 <i class="bi bi-plus-lg"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" title="Sil"
+                                                    onclick="openDeleteCategoryModal('@child.Id', '@Html.Raw(child.Name.Replace("'", "\\'"))', @childDirect)">
+                                                <i class="bi bi-trash"></i>
                                             </button>
                                             <a asp-area="" asp-controller="Home" asp-action="Courses" asp-route-categoryId="@child.Id"
                                                target="_blank" class="btn btn-sm btn-outline-secondary" title="Sitede Gör">
@@ -185,11 +203,107 @@
     </div>
 </div>
 
+<!-- Kategori Düzenle Modal -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-area="Admin" asp-controller="Categories" asp-action="Edit" method="post">
+                <input type="hidden" name="id" id="editCatId" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2 text-primary"></i>Kategori Düzenle</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Üst Kategori</label>
+                        <select name="parentId" id="editParentId" class="form-select">
+                            <option value="">-- Ana Kategori (ROOT) --</option>
+                            @foreach (var opt in flatOptions)
+                            {
+                                <option value="@opt.Id">@opt.Label</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Kategori Adı</label>
+                        <input type="text" name="name" id="editCatName" class="form-control" required />
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="showOnHome" value="true" id="editShowOnHome" />
+                        <label class="form-check-label fw-semibold" for="editShowOnHome">Ana Sayfada Göster</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Güncelle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Kategori Sil Modal -->
+<div class="modal fade" id="deleteCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-area="Admin" asp-controller="Categories" asp-action="Delete" method="post">
+                <input type="hidden" name="id" id="deleteCatId" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Kategoriyi Sil</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3">
+                        <strong id="deleteCatName"></strong> kategorisini silmek istediğinize emin misiniz?
+                    </p>
+                    <div class="alert alert-warning py-2 small mb-3" id="deleteCourseWarning">
+                        Bu kategoriye bağlı <strong id="deleteCourseCount">0</strong> kurs bulunuyor.
+                    </div>
+                    <div class="form-check form-switch p-3 bg-light rounded border">
+                        <input class="form-check-input ms-0 me-2" type="checkbox" name="deleteCourses" value="true" id="deleteCoursesSwitch" />
+                        <label class="form-check-label fw-semibold text-danger" for="deleteCoursesSwitch">
+                            İçindeki kurslar da kalıcı olarak silinsin mi?
+                        </label>
+                        <div class="form-text mt-1">Kapalı bırakırsanız sadece kategori silinir, kurslar sistemde kalır.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script>
         function openCreateCategoryModal(parentId) {
             document.getElementById('createParentId').value = parentId || '';
             new bootstrap.Modal(document.getElementById('createCategoryModal')).show();
+        }
+
+        function openEditCategoryModal(id, name, parentId, showOnHome) {
+            document.getElementById('editCatId').value = id;
+            document.getElementById('editCatName').value = name;
+            document.getElementById('editShowOnHome').checked = showOnHome;
+
+            const parentSelect = document.getElementById('editParentId');
+            Array.from(parentSelect.options).forEach(opt => {
+                opt.disabled = (opt.value === id);
+            });
+            parentSelect.value = parentId || '';
+
+            new bootstrap.Modal(document.getElementById('editCategoryModal')).show();
+        }
+
+        function openDeleteCategoryModal(id, name, courseCount) {
+            document.getElementById('deleteCatId').value = id;
+            document.getElementById('deleteCatName').textContent = name;
+            document.getElementById('deleteCourseCount').textContent = courseCount;
+            document.getElementById('deleteCourseWarning').style.display = courseCount > 0 ? 'block' : 'none';
+            document.getElementById('deleteCoursesSwitch').checked = false;
+            new bootstrap.Modal(document.getElementById('deleteCategoryModal')).show();
         }
 
         document.querySelectorAll('.category-home-toggle').forEach(toggle => {

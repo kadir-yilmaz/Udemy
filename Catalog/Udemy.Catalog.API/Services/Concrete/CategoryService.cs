@@ -11,6 +11,7 @@ namespace Udemy.Catalog.API.Services.Concrete
     public class CategoryService : ICategoryService
     {
         private readonly IMongoCollection<Category> _categoryCollection;
+        private readonly IMongoCollection<Course> _courseCollection;
         private readonly IMapper _mapper;
 
         public CategoryService(IMapper mapper, IOptions<DatabaseOptions> databaseSettings)
@@ -20,6 +21,7 @@ namespace Udemy.Catalog.API.Services.Concrete
             var database = client.GetDatabase(settings.DatabaseName);
 
             _categoryCollection = database.GetCollection<Category>(settings.CategoryCollectionName);
+            _courseCollection = database.GetCollection<Course>(settings.CourseCollectionName);
             _mapper = mapper;
         }
 
@@ -53,6 +55,36 @@ namespace Udemy.Catalog.API.Services.Concrete
             var update = Builders<Category>.Update.Set(x => x.ShowOnHome, showOnHome);
             var result = await _categoryCollection.UpdateOneAsync(x => x.Id == id, update);
             return result.MatchedCount > 0;
+        }
+
+        public async Task<bool> UpdateAsync(CategoryUpdateDto dto)
+        {
+            var safeParentId = string.IsNullOrWhiteSpace(dto.ParentId) || dto.ParentId == dto.Id
+                ? null
+                : dto.ParentId;
+
+            var update = Builders<Category>.Update
+                .Set(x => x.Name, dto.Name)
+                .Set(x => x.ParentId, safeParentId)
+                .Set(x => x.ShowOnHome, dto.ShowOnHome);
+
+            var result = await _categoryCollection.UpdateOneAsync(x => x.Id == dto.Id, update);
+            return result.MatchedCount > 0;
+        }
+
+        public async Task<bool> DeleteAsync(string id, bool deleteCourses)
+        {
+            // Alt kategorilerin parent bagini temizle
+            var childUpdate = Builders<Category>.Update.Set(x => x.ParentId, (string?)null);
+            await _categoryCollection.UpdateManyAsync(x => x.ParentId == id, childUpdate);
+
+            if (deleteCourses)
+            {
+                await _courseCollection.DeleteManyAsync(x => x.CategoryId == id);
+            }
+
+            var result = await _categoryCollection.DeleteOneAsync(x => x.Id == id);
+            return result.DeletedCount > 0;
         }
     }
 }

@@ -49,6 +49,42 @@ public class CategoriesController : Controller
     }
 
     [HttpPost]
+    public async Task<IActionResult> Edit(string id, string name, string? parentId = null, bool showOnHome = false)
+    {
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name))
+        {
+            _notyf.Warning("Kategori adı boş olamaz.");
+            return RedirectToAction(nameof(Index));
+        }
+
+        var ok = await _catalogService.UpdateCategoryAsync(id, name.Trim(), parentId, showOnHome);
+        if (ok)
+            _notyf.Success($"'{name.Trim()}' güncellendi.");
+        else
+            _notyf.Error("Kategori güncellenemedi.");
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Delete(string id, bool deleteCourses = false)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            _notyf.Warning("Geçersiz kategori.");
+            return RedirectToAction(nameof(Index));
+        }
+
+        var ok = await _catalogService.DeleteCategoryAsync(id, deleteCourses);
+        if (ok)
+            _notyf.Success(deleteCourses ? "Kategori ve içindeki kurslar silindi." : "Kategori silindi (kurslar korundu).");
+        else
+            _notyf.Error("Kategori silinemedi.");
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
     public async Task<IActionResult> ToggleShowOnHome([FromBody] ToggleShowOnHomeRequest req)
     {
         if (string.IsNullOrWhiteSpace(req.Id))

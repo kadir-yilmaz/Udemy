@@ -61,5 +61,27 @@ namespace Udemy.Catalog.API.Controllers
 
             return NoContent();
         }
+
+        // PUT api/categories
+        [HttpPut]
+        public async Task<IActionResult> Update(CategoryUpdateDto dto)
+        {
+            var updated = await _categoryService.UpdateAsync(dto);
+            if (!updated)
+                return NotFound(new { Message = "Category not found." });
+
+            return NoContent();
+        }
+
+        // DELETE api/categories/{id}?deleteCourses=false
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(string id, [FromQuery] bool deleteCourses = false)
+        {
+            var deleted = await _categoryService.DeleteAsync(id, deleteCourses);
+            if (!deleted)
+                return NotFound(new { Message = "Category not found." });
+
+            return NoContent();
+        }
     }
 }

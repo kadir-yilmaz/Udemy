@@ -8,6 +8,8 @@ namespace Udemy.Catalog.API.Services.Abstract
         Task<CategoryDto> CreateAsync(CategoryCreateDto category);
         Task<CategoryDto> GetByIdAsync(string id);
         Task<bool> UpdateShowOnHomeAsync(string id, bool showOnHome);
+        Task<bool> UpdateAsync(CategoryUpdateDto categoryUpdateDto);
+        Task<bool> DeleteAsync(string id, bool deleteCourses);
     }
 
 }
