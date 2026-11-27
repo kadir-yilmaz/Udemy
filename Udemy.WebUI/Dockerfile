@@ -16,6 +16,8 @@ FROM build AS publish
 RUN dotnet publish "Udemy.WebUI.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 FROM base AS final
+ARG APP_VERSION=local-dev
+ENV APP_VERSION=${APP_VERSION}
 WORKDIR /app
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "Udemy.WebUI.dll"]
