@@ -6,7 +6,7 @@
       "DownstreamHostAndPorts": [
         {
           "Host": "udemy-catalog-api",
-          "Port": 5011
+          "Port": 30011
         }
       ],
       "UpstreamPathTemplate": "/services/catalog/{everything}",
@@ -18,7 +18,7 @@
       "DownstreamHostAndPorts": [
         {
           "Host": "udemy-photostock-api",
-          "Port": 5012
+          "Port": 30012
         }
       ],
       "UpstreamPathTemplate": "/services/photostock/{everything}",
@@ -30,7 +30,7 @@
       "DownstreamHostAndPorts": [
         {
           "Host": "udemy-basket-api",
-          "Port": 5013
+          "Port": 30013
         }
       ],
       "UpstreamPathTemplate": "/services/basket/{everything}",
@@ -42,7 +42,7 @@
       "DownstreamHostAndPorts": [
         {
           "Host": "udemy-discount-api",
-          "Port": 5014
+          "Port": 30014
         }
       ],
       "UpstreamPathTemplate": "/services/discount/{everything}",
@@ -54,7 +54,7 @@
       "DownstreamHostAndPorts": [
         {
           "Host": "udemy-order-api",
-          "Port": 5015
+          "Port": 30015
         }
       ],
       "UpstreamPathTemplate": "/services/order/{everything}",
@@ -66,7 +66,7 @@
       "DownstreamHostAndPorts": [
         {
           "Host": "udemy-fakepayment-api",
-          "Port": 5016
+          "Port": 30016
         }
       ],
       "UpstreamPathTemplate": "/services/fakepayment/{everything}",
@@ -74,6 +74,6 @@
     }
   ],
   "GlobalConfiguration": {
-    "BaseUrl": "http://localhost:5000"
+    "BaseUrl": "http://localhost:30000"
   }
 }

@@ -1,0 +1,187 @@
+name: udemy-services
+
+services:
+  udemy-identityserver:
+    build:
+      context: .
+      dockerfile: Udemy.NewIdentityServer/Dockerfile
+    container_name: udemy-identityserver
+    ports:
+      - "30001:30001"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:30001
+      - ConnectionStrings__DefaultConnection=Server=udemy-identity-sqlserver,1433;Database=IdentityDb;User Id=sa;Password=Password12*;TrustServerCertificate=True;Encrypt=False
+      - IssuerUri=http://udemy-identityserver:30001
+    restart: on-failure
+
+  udemy-catalog-api:
+    build:
+      context: .
+      dockerfile: Catalog/Udemy.Catalog.API/Dockerfile
+    container_name: udemy-catalog-api
+    ports:
+      - "30011:30011"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:30011
+      - DatabaseOptions__ConnectionString=mongodb://udemy-catalog-mongodb:27017
+      - DatabaseOptions__DatabaseName=CatalogDb
+      - DatabaseOptions__CourseCollectionName=Courses
+      - DatabaseOptions__CategoryCollectionName=Categories
+      - IdentityServerURL=http://udemy-identityserver:30001
+      - RabbitMQUrl=udemy-rabbitmq
+      - RabbitMQPort=5672
+    depends_on:
+      - udemy-identityserver
+    restart: on-failure
+
+  udemy-photostock-api:
+    build:
+      context: .
+      dockerfile: PhotoStock/Udemy.PhotoStock.API/Dockerfile
+    container_name: udemy-photostock-api
+    ports:
+      - "30012:30012"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:30012
+      - IdentityServerURL=http://udemy-identityserver:30001
+      - MinioOptions__Endpoint=udemy-minio:9000
+      - MinioOptions__AccessKey=minioadmin
+      - MinioOptions__SecretKey=Password12*
+      - MinioOptions__BucketName=photos
+      - MinioOptions__UseSSL=false
+      - MinioOptions__PublicUrl=http://localhost:9000
+    depends_on:
+      - udemy-identityserver
+    restart: on-failure
+
+  udemy-basket-api:
+    build:
+      context: .
+      dockerfile: Basket/Udemy.Basket.API/Dockerfile
+    container_name: udemy-basket-api
+    ports:
+      - "30013:30013"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:30013
+      - RedisOptions__Host=udemy-basket-redis
+      - RedisOptions__Port=6379
+      - IdentityServerURL=http://udemy-identityserver:30001
+    depends_on:
+      - udemy-identityserver
+    restart: on-failure
+
+  udemy-discount-api:
+    build:
+      context: .
+      dockerfile: Discount/Udemy.Discount.API/Dockerfile
+    container_name: udemy-discount-api
+    ports:
+      - "30014:30014"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:30014
+      - ConnectionStrings__PostgreSql=User ID=admin;Password=Password12*;Server=udemy-discount-postgres;Port=5432;Database=discountdb;Pooling=true
+      - ConnectionStrings__PostgreSQL=Host=udemy-discount-postgres;Port=5432;Database=discountdb;Username=admin;Password=Password12*
+      - IdentityServerURL=http://udemy-identityserver:30001
+    depends_on:
+      - udemy-identityserver
+    restart: on-failure
+
+  udemy-order-api:
+    build:
+      context: .
+      dockerfile: Order/Udemy.Order.API/Dockerfile
+    container_name: udemy-order-api
+    ports:
+      - "30015:30015"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:30015
+      - ConnectionStrings__DefaultConnection=Server=udemy-order-sqlserver,1433;Database=OrderDb;User Id=sa;Password=Password12*;TrustServerCertificate=True;Encrypt=False
+      - IdentityServerURL=http://udemy-identityserver:30001
+      - RabbitMQUrl=udemy-rabbitmq
+      - RabbitMQPort=5672
+    depends_on:
+      - udemy-identityserver
+    restart: on-failure
+
+  udemy-fakepayment-api:
+    build:
+      context: .
+      dockerfile: FakePayment/Udemy.FakePayment.API/Dockerfile
+    container_name: udemy-fakepayment-api
+    ports:
+      - "30016:30016"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:30016
+      - IdentityServerURL=http://udemy-identityserver:30001
+      - RabbitMQUrl=udemy-rabbitmq
+      - RabbitMQPort=5672
+    depends_on:
+      - udemy-identityserver
+    restart: on-failure
+
+  udemy-invoice-api:
+    build:
+      context: .
+      dockerfile: Invoice/Udemy.Invoice.API/Dockerfile
+    container_name: udemy-invoice-api
+    ports:
+      - "30017:30017"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:30017
+      - RabbitMQUrl=udemy-rabbitmq
+      - RabbitMQPort=5672
+    restart: on-failure
+
+  udemy-gateway:
+    build:
+      context: .
+      dockerfile: Udemy.Gateway/Dockerfile
+    container_name: udemy-gateway
+    ports:
+      - "30000:30000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Container
+      - ASPNETCORE_URLS=http://+:30000
+      - IdentityServerURL=http://udemy-identityserver:30001
+    depends_on:
+      - udemy-identityserver
+      - udemy-catalog-api
+      - udemy-photostock-api
+      - udemy-basket-api
+      - udemy-discount-api
+      - udemy-order-api
+      - udemy-fakepayment-api
+    restart: on-failure
+
+  udemy-webui:
+    build:
+      context: .
+      dockerfile: Udemy.WebUI/Dockerfile
+    container_name: udemy-webui
+    ports:
+      - "30075:30075"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:30075
+      - ServiceApiSettings__IdentityBaseUri=http://udemy-identityserver:30001
+      - ServiceApiSettings__GatewayBaseUri=http://udemy-gateway:30000
+      - ServiceApiSettings__PhotoStockUri=http://udemy-photostock-api:30012
+      - ServiceApiSettings__PhotoStockPublicUri=http://localhost:30012
+    depends_on:
+      - udemy-gateway
+      - udemy-identityserver
+      - udemy-photostock-api
+    restart: on-failure
+
+networks:
+  default:
+    name: udemy-network
+    external: true

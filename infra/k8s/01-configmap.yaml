@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: udemy-config
+  namespace: udemy
+data:
+  ASPNETCORE_ENVIRONMENT: "Development"
+  IdentityServerURL: "http://udemy-identityserver:30001"
+  IssuerUri: "http://udemy-identityserver:30001"
+  DatabaseOptions__DatabaseName: "CatalogDb"
+  DatabaseOptions__CourseCollectionName: "Courses"
+  DatabaseOptions__CategoryCollectionName: "Categories"
+  MinioOptions__UseSSL: "true"
+  MinioOptions__PublicUrl: "https://s3.eu-north-1.amazonaws.com"
+  ServiceApiSettings__IdentityBaseUri: "http://udemy-identityserver:30001"
+  ServiceApiSettings__GatewayBaseUri: "http://udemy-gateway:30000"
+  ServiceApiSettings__PhotoStockUri: "http://udemy-photostock-api:30012"
+  ServiceApiSettings__PhotoStockPublicUri: "https://udemyphoto.kadiryilmaz.online"

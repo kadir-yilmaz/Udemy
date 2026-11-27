@@ -1,0 +1,188 @@
+name: EKS App Build & Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Tum servisleri build et ve deployla
+        required: false
+        default: true
+        type: boolean
+      identityserver:
+        description: udemy-identityserver
+        required: false
+        default: false
+        type: boolean
+      catalog-api:
+        description: udemy-catalog-api
+        required: false
+        default: false
+        type: boolean
+      photostock-api:
+        description: udemy-photostock-api
+        required: false
+        default: false
+        type: boolean
+      basket-api:
+        description: udemy-basket-api
+        required: false
+        default: false
+        type: boolean
+      discount-api:
+        description: udemy-discount-api
+        required: false
+        default: false
+        type: boolean
+      order-api:
+        description: udemy-order-api
+        required: false
+        default: false
+        type: boolean
+      fakepayment-api:
+        description: udemy-fakepayment-api
+        required: false
+        default: false
+        type: boolean
+      invoice-api:
+        description: udemy-invoice-api
+        required: false
+        default: false
+        type: boolean
+      gateway:
+        description: udemy-gateway
+        required: false
+        default: false
+        type: boolean
+      webui:
+        description: udemy-webui
+        required: false
+        default: false
+        type: boolean
+      deploy_to_eks:
+        description: Build sonrasi EKS'e deploy et (EKS hazir degilse false birak)
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: udemy-eks-app-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  select-services:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - name: Determine Selected Services
+        id: set-matrix
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          all_flag = "${{ github.event.inputs.all }}" == "true"
+          inputs = {
+            "identityserver": "${{ github.event.inputs.identityserver }}" == "true",
+            "catalog-api": "${{ github.event.inputs.catalog-api }}" == "true",
+            "photostock-api": "${{ github.event.inputs.photostock-api }}" == "true",
+            "basket-api": "${{ github.event.inputs.basket-api }}" == "true",
+            "discount-api": "${{ github.event.inputs.discount-api }}" == "true",
+            "order-api": "${{ github.event.inputs.order-api }}" == "true",
+            "fakepayment-api": "${{ github.event.inputs.fakepayment-api }}" == "true",
+            "invoice-api": "${{ github.event.inputs.invoice-api }}" == "true",
+            "gateway": "${{ github.event.inputs.gateway }}" == "true",
+            "webui": "${{ github.event.inputs.webui }}" == "true",
+          }
+
+          catalog = [
+            {"name": "udemy-identityserver", "key": "identityserver", "dockerfile": "Udemy.NewIdentityServer/Dockerfile"},
+            {"name": "udemy-catalog-api", "key": "catalog-api", "dockerfile": "Catalog/Udemy.Catalog.API/Dockerfile"},
+            {"name": "udemy-photostock-api", "key": "photostock-api", "dockerfile": "PhotoStock/Udemy.PhotoStock.API/Dockerfile"},
+            {"name": "udemy-basket-api", "key": "basket-api", "dockerfile": "Basket/Udemy.Basket.API/Dockerfile"},
+            {"name": "udemy-discount-api", "key": "discount-api", "dockerfile": "Discount/Udemy.Discount.API/Dockerfile"},
+            {"name": "udemy-order-api", "key": "order-api", "dockerfile": "Order/Udemy.Order.API/Dockerfile"},
+            {"name": "udemy-fakepayment-api", "key": "fakepayment-api", "dockerfile": "FakePayment/Udemy.FakePayment.API/Dockerfile"},
+            {"name": "udemy-invoice-api", "key": "invoice-api", "dockerfile": "Invoice/Udemy.Invoice.API/Dockerfile"},
+            {"name": "udemy-gateway", "key": "gateway", "dockerfile": "Udemy.Gateway/Dockerfile"},
+            {"name": "udemy-webui", "key": "webui", "dockerfile": "Udemy.WebUI/Dockerfile"},
+          ]
+
+          selected = [s for s in catalog if all_flag or inputs.get(s["key"], False)]
+          if not selected:
+            raise SystemExit("En az bir servis secmeli veya 'all' secenegini isaretlemelisin.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"matrix={json.dumps({'include': selected})}\n")
+          PY
+
+  build-and-push:
+    needs: select-services
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJson(needs.select-services.outputs.matrix) }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Push ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:latest
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy-eks:
+    needs: [select-services, build-and-push]
+    if: ${{ github.event.inputs.deploy_to_eks == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
+      EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME || 'udemy-eks' }}
+      NAMESPACE: udemy
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Update Kubeconfig
+        run: aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER_NAME"
+
+      - name: Apply K8s Manifests & Restart Selected Deployments
+        run: |
+          set -euo pipefail
+          kubectl apply -f infra/k8s/00-namespace.yaml
+          kubectl apply -f infra/k8s/01-configmap.yaml
+          kubectl apply -f infra/k8s/02-services.yaml
+
+          for svc in $(echo '${{ needs.select-services.outputs.matrix }}' | jq -r '.include[].name'); do
+            kubectl -n "$NAMESPACE" rollout restart "deployment/${svc}"
+          done

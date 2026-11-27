@@ -70,7 +70,7 @@ if (app.Environment.IsDevelopment())
 using (var scope = app.Services.CreateScope())
 {
     var serviceProvider = scope.ServiceProvider;
-    await Udemy.Catalog.API.Services.DatabaseSeedHelper.SeedCategoriesAsync(serviceProvider);
+    await Udemy.Catalog.API.Services.DatabaseSeedHelper.SeedDatabaseAsync(serviceProvider);
 }
 
 // app.UseHttpsRedirection();

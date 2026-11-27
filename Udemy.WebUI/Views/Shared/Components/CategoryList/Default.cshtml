@@ -1,0 +1,13 @@
+﻿@model List<Udemy.WebUI.Models.Catalogs.CategoryViewModel>
+
+@if (Model != null && Model.Any())
+{
+    foreach (var category in Model)
+    {
+        <li>
+            <a class="dropdown-item" asp-controller="Home" asp-action="Index" asp-route-categoryId="@category.Id">
+                <i class="bi bi-chevron-right me-2 text-muted small"></i>@category.Name
+            </a>
+        </li>
+    }
+}

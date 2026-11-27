@@ -50,6 +50,24 @@ namespace Udemy.NewIdentityServer.Services
 
                 if (user.Id != null) claims.Add(new Claim("sub", user.Id));
 
+                // Add roles to claims
+                var roles = await _userManager.GetRolesAsync(user);
+                foreach (var role in roles)
+                {
+                    claims.Add(new Claim("role", role));
+                    claims.Add(new Claim(ClaimTypes.Role, role));
+                }
+
+                // Add existing user claims
+                var userClaims = await _userManager.GetClaimsAsync(user);
+                foreach (var uc in userClaims)
+                {
+                    if (!claims.Any(c => c.Type == uc.Type && c.Value == uc.Value))
+                    {
+                        claims.Add(uc);
+                    }
+                }
+
                 context.IssuedClaims = claims;
             }
             catch (Exception ex)

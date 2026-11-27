@@ -1,0 +1,527 @@
+# 1. IdentityServer (30001)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-identityserver
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-identityserver
+  template:
+    metadata:
+      labels:
+        app: udemy-identityserver
+    spec:
+      containers:
+        - name: udemy-identityserver
+          image: ghcr.io/kadir-yilmaz/udemy-identityserver:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30001
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: ASPNETCORE_URLS
+              value: "http://+:30001"
+            - name: IssuerUri
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: IssuerUri } }
+            - name: ConnectionStrings__DefaultConnection
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: identity-sqlserver-connection } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-identityserver
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-identityserver
+  ports:
+    - port: 30001
+      targetPort: 30001
+---
+# 2. Catalog API (30011)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-catalog-api
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-catalog-api
+  template:
+    metadata:
+      labels:
+        app: udemy-catalog-api
+    spec:
+      containers:
+        - name: udemy-catalog-api
+          image: ghcr.io/kadir-yilmaz/udemy-catalog-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30011
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: ASPNETCORE_URLS
+              value: "http://+:30011"
+            - name: IdentityServerURL
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: IdentityServerURL } }
+            - name: DatabaseOptions__ConnectionString
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: catalog-mongodb-connection } }
+            - name: DatabaseOptions__DatabaseName
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: DatabaseOptions__DatabaseName } }
+            - name: DatabaseOptions__CourseCollectionName
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: DatabaseOptions__CourseCollectionName } }
+            - name: DatabaseOptions__CategoryCollectionName
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: DatabaseOptions__CategoryCollectionName } }
+            - name: RabbitMQUrl
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-host } }
+            - name: RabbitMQPort
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-port } }
+            - name: RabbitMQUser
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-user } }
+            - name: RabbitMQPassword
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-password } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-catalog-api
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-catalog-api
+  ports:
+    - port: 30011
+      targetPort: 30011
+---
+# 3. PhotoStock API (30012)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-photostock-api
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-photostock-api
+  template:
+    metadata:
+      labels:
+        app: udemy-photostock-api
+    spec:
+      containers:
+        - name: udemy-photostock-api
+          image: ghcr.io/kadir-yilmaz/udemy-photostock-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30012
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: ASPNETCORE_URLS
+              value: "http://+:30012"
+            - name: IdentityServerURL
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: IdentityServerURL } }
+            - name: MinioOptions__Endpoint
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: s3-endpoint } }
+            - name: MinioOptions__AccessKey
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: s3-access-key } }
+            - name: MinioOptions__SecretKey
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: s3-secret-key } }
+            - name: MinioOptions__BucketName
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: s3-bucket-name } }
+            - name: MinioOptions__UseSSL
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: MinioOptions__UseSSL } }
+            - name: MinioOptions__PublicUrl
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: MinioOptions__PublicUrl } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-photostock-api
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-photostock-api
+  ports:
+    - port: 30012
+      targetPort: 30012
+---
+# 4. Basket API (30013)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-basket-api
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-basket-api
+  template:
+    metadata:
+      labels:
+        app: udemy-basket-api
+    spec:
+      containers:
+        - name: udemy-basket-api
+          image: ghcr.io/kadir-yilmaz/udemy-basket-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30013
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: ASPNETCORE_URLS
+              value: "http://+:30013"
+            - name: IdentityServerURL
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: IdentityServerURL } }
+            - name: RedisOptions__Host
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: redis-host } }
+            - name: RedisOptions__Port
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: redis-port } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-basket-api
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-basket-api
+  ports:
+    - port: 30013
+      targetPort: 30013
+---
+# 5. Discount API (30014)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-discount-api
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-discount-api
+  template:
+    metadata:
+      labels:
+        app: udemy-discount-api
+    spec:
+      containers:
+        - name: udemy-discount-api
+          image: ghcr.io/kadir-yilmaz/udemy-discount-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30014
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: ASPNETCORE_URLS
+              value: "http://+:30014"
+            - name: IdentityServerURL
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: IdentityServerURL } }
+            - name: ConnectionStrings__PostgreSql
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: discount-postgres-connection } }
+            - name: ConnectionStrings__PostgreSQL
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: discount-postgres-connection } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-discount-api
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-discount-api
+  ports:
+    - port: 30014
+      targetPort: 30014
+---
+# 6. Order API (30015)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-order-api
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-order-api
+  template:
+    metadata:
+      labels:
+        app: udemy-order-api
+    spec:
+      containers:
+        - name: udemy-order-api
+          image: ghcr.io/kadir-yilmaz/udemy-order-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30015
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: ASPNETCORE_URLS
+              value: "http://+:30015"
+            - name: IdentityServerURL
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: IdentityServerURL } }
+            - name: ConnectionStrings__DefaultConnection
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: order-sqlserver-connection } }
+            - name: RabbitMQUrl
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-host } }
+            - name: RabbitMQPort
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-port } }
+            - name: RabbitMQUser
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-user } }
+            - name: RabbitMQPassword
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-password } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-order-api
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-order-api
+  ports:
+    - port: 30015
+      targetPort: 30015
+---
+# 7. FakePayment API (30016)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-fakepayment-api
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-fakepayment-api
+  template:
+    metadata:
+      labels:
+        app: udemy-fakepayment-api
+    spec:
+      containers:
+        - name: udemy-fakepayment-api
+          image: ghcr.io/kadir-yilmaz/udemy-fakepayment-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30016
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: ASPNETCORE_URLS
+              value: "http://+:30016"
+            - name: IdentityServerURL
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: IdentityServerURL } }
+            - name: RabbitMQUrl
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-host } }
+            - name: RabbitMQPort
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-port } }
+            - name: RabbitMQUser
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-user } }
+            - name: RabbitMQPassword
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-password } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-fakepayment-api
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-fakepayment-api
+  ports:
+    - port: 30016
+      targetPort: 30016
+---
+# 8. Invoice API (30017)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-invoice-api
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-invoice-api
+  template:
+    metadata:
+      labels:
+        app: udemy-invoice-api
+    spec:
+      containers:
+        - name: udemy-invoice-api
+          image: ghcr.io/kadir-yilmaz/udemy-invoice-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30017
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: ASPNETCORE_URLS
+              value: "http://+:30017"
+            - name: RabbitMQUrl
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-host } }
+            - name: RabbitMQPort
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-port } }
+            - name: RabbitMQUser
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-user } }
+            - name: RabbitMQPassword
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-password } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-invoice-api
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-invoice-api
+  ports:
+    - port: 30017
+      targetPort: 30017
+---
+# 9. Gateway (30000)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-gateway
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-gateway
+  template:
+    metadata:
+      labels:
+        app: udemy-gateway
+    spec:
+      containers:
+        - name: udemy-gateway
+          image: ghcr.io/kadir-yilmaz/udemy-gateway:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30000
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Container"
+            - name: ASPNETCORE_URLS
+              value: "http://+:30000"
+            - name: IdentityServerURL
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: IdentityServerURL } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-gateway
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-gateway
+  ports:
+    - port: 30000
+      targetPort: 30000
+---
+# 10. WebUI (30075)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: udemy-webui
+  namespace: udemy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: udemy-webui
+  template:
+    metadata:
+      labels:
+        app: udemy-webui
+    spec:
+      containers:
+        - name: udemy-webui
+          image: ghcr.io/kadir-yilmaz/udemy-webui:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 30075
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: ASPNETCORE_URLS
+              value: "http://+:30075"
+            - name: ServiceApiSettings__IdentityBaseUri
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ServiceApiSettings__IdentityBaseUri } }
+            - name: ServiceApiSettings__GatewayBaseUri
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ServiceApiSettings__GatewayBaseUri } }
+            - name: ServiceApiSettings__PhotoStockUri
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ServiceApiSettings__PhotoStockUri } }
+            - name: ServiceApiSettings__PhotoStockPublicUri
+              valueFrom: { configMapKeyRef: { name: udemy-config, key: ServiceApiSettings__PhotoStockPublicUri } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udemy-webui
+  namespace: udemy
+spec:
+  type: ClusterIP
+  selector:
+    app: udemy-webui
+  ports:
+    - port: 30075
+      targetPort: 30075

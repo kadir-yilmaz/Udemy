@@ -16,7 +16,7 @@ Mikroservisler arası iletişim, **MassTransit** ve **RabbitMQ** üzerinden asen
 ## Client
 
 ### WebUI
-- **Port:** `5075`
+- **Port:** `30075` (Yerel: `5075`)
 - **Teknoloji:** ASP.NET Core MVC
 - **Önemli Bilgiler:** Kullanıcı dostu arayüzü ile sepet yönetimi, ürün katalog takibi ve sipariş süreçlerini uçtan uca sunar.
 
@@ -25,14 +25,14 @@ Mikroservisler arası iletişim, **MassTransit** ve **RabbitMQ** üzerinden asen
 ## Gateway & Identity Management
 
 ### Ocelot Gateway
-- **Port:** `5000`
+- **Port:** `30000` (Yerel: `5000`)
 - **Teknoloji:** Ocelot API Gateway
 - **Önemli Bilgiler:** Merkezi giriş noktasıdır. Downstream ve Upstream servis yönlendirmelerini yönetir.
 
 ### IdentityServer (Identity Management)
-- **Port:** `5001`
-- **DB:** SQL Server (Port: `1445`)
-- **Teknoloji:** IdentityServer4, ASP.NET Core Identity
+- **Port:** `30001` (Yerel: `5001`)
+- **DB:** SQL Server (Port: `1433`)
+- **Teknoloji:** Duende IdentityServer, ASP.NET Core Identity
 - **Önemli Bilgiler:** OAuth2 ve OpenID Connect standartlarında kimlik doğrulama sağlar.
 
 ---
@@ -40,46 +40,47 @@ Mikroservisler arası iletişim, **MassTransit** ve **RabbitMQ** üzerinden asen
 ## Microservices (Port Sırasına Göre)
 
 ### Catalog API
-- **Port:** `5011`
+- **Port:** `30011` (Yerel: `5011`)
 - **DB:** MongoDB (Port: `27017`)
 - **Teknoloji:** MongoDB .NET Driver
 - **Önemli Bilgiler:** Ürün ve kategori yönetimini sağlar. NoSQL yapısı ile esnek veri modeli sunar.
 
 ### PhotoStock API
-- **Port:** `5012`
-- **DB:** Local Storage / Docker Volumes
-- **Teknoloji:** ASP.NET Core API
-- **Önemli Bilgiler:** Ürün görsellerinin yüklenmesi ve sunulmasından sorumludur.
+- **Port:** `30012` (Yerel: `5012`)
+- **DB:** MinIO Object Storage (Port: `9000` / Console: `9001`)
+- **Teknoloji:** ASP.NET Core API, MinIO .NET SDK
+- **Önemli Bilgiler:** Ürün görsellerinin MinIO üzerinde depolanması ve sunulmasından sorumludur.
 
 ### Basket API
-- **Port:** `5013`
+- **Port:** `30013` (Yerel: `5013`)
 - **DB:** Redis (Port: `6379`)
 - **Teknoloji:** StackExchange.Redis
 - **Önemli Bilgiler:** Kullanıcı sepetlerini Redis üzerinde yüksek performansla yönetir.
 
 ### Discount API
-- **Port:** `5014`
+- **Port:** `30014` (Yerel: `5014`)
 - **DB:** PostgreSQL (Port: `5432`)
 - **Teknoloji:** Dapper (Micro ORM)
 - **Önemli Bilgiler:** İndirim kuponlarını yönetir. Hafif ve hızlı olması için Dapper tercih edilmiştir.
 
 ### Order API
-- **Port:** `5015`
+- **Port:** `30015` (Yerel: `5015`)
 - **DB:** SQL Server (Port: `1444`)
 - **Teknoloji:** EF Core, MassTransit, RabbitMQ
 - **Önemli Bilgiler:** Onion Architecture prensiplerine göre geliştirilmiştir. Sipariş oluşturma ve geçmiş sipariş yönetimini yapar.
 
 ### FakePayment API
-- **Port:** `5016`
+- **Port:** `30016` (Yerel: `5016`)
 - **DB:** Yok
 - **Teknoloji:** MassTransit, RabbitMQ
 - **Önemli Bilgiler:** Ödeme işlemlerini simüle eder ve asenkron olarak sonucu diğer servislere bildirir.
 
 ### Invoice API
-- **Port:** `5017`
+- **Port:** `30017` (Yerel: `5017`)
 - **DB:** Yok
 - **Teknoloji:** MassTransit, RabbitMQ
 - **Önemli Bilgiler:** Sipariş tamamlandığında fatura bilgilerini yakalar ve süreci yönetir.
+
 
 ---
 

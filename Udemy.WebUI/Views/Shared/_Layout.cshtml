@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
@@ -12,16 +12,40 @@
     <header>
         <nav class="navbar navbar-expand-sm navbar-dark bg-dark border-bottom box-shadow mb-3">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">
-                    <span class="text-primary">Udemy</span><span class="text-light">.WebUI</span>
-                </a>
+                <div class="d-flex align-items-center me-2">
+                    <a class="navbar-brand fw-bold me-3" asp-area="" asp-controller="Home" asp-action="Index">
+                        <span class="text-primary">Udemy</span><span class="text-light">.WebUI</span>
+                    </a>
+                    
+                    <!-- Kategoriler Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none dropdown-toggle d-flex align-items-center py-2 px-2" type="button" id="categoriesDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-grid-3x3-gap me-2"></i> Kategoriler
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dark shadow" aria-labelledby="categoriesDropdown" style="max-height: 420px; overflow-y: auto;">
+                            <li><a class="dropdown-item fw-bold text-primary" asp-controller="Home" asp-action="Index"><i class="bi bi-collection me-2"></i>Tüm Kurslar</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            @await Component.InvokeAsync("CategoryList")
+                        </ul>
+                    </div>
+                </div>
+
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                    </ul>
+                    <!-- Arama Çubuğu -->
+                    <form class="d-flex flex-grow-1 mx-lg-4 my-2 my-sm-0" asp-controller="Home" asp-action="Index" method="get">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                            <input class="form-control border-start-0" type="search" name="search" placeholder="Kurs, konu veya eğitmen arayın..." aria-label="Arama" value="@ViewBag.SearchQuery">
+                            @if (!string.IsNullOrEmpty(ViewBag.SelectedCategoryId as string))
+                            {
+                                <input type="hidden" name="categoryId" value="@ViewBag.SelectedCategoryId" />
+                            }
+                        </div>
+                    </form>
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <div class="d-flex align-items-center">

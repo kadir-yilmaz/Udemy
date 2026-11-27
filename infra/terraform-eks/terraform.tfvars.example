@@ -1,0 +1,11 @@
+aws_region         = "eu-north-1"
+project_name       = "udemy-eks"
+node_instance_type = "t3.medium"
+node_capacity_type = "ON_DEMAND" # Maliyet dusurmek icin "SPOT" yapabilirsin
+node_desired_size  = 2
+
+db_username = "udemyadmin"
+db_password = "ChangeMe123!"
+
+mq_username = "udemyadmin"
+mq_password = "ChangeMe123456!"

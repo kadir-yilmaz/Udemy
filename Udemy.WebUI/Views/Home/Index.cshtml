@@ -90,10 +90,64 @@
         color: #1c1d1f;
         margin-bottom: 1rem;
     }
+    .category-pill {
+        border-radius: 20px;
+        padding: 0.4rem 1rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+    .category-scroll {
+        overflow-x: auto;
+        padding-bottom: 0.5rem;
+    }
+    .category-scroll::-webkit-scrollbar {
+        height: 4px;
+    }
+    .category-scroll::-webkit-scrollbar-thumb {
+        background-color: #d1d7dc;
+        border-radius: 4px;
+    }
 </style>
 
 <div class="container py-4">
-    <h2 class="section-title">Tüm Kurslar</h2>
+    <!-- Category Filter Pills -->
+    @if (ViewBag.Categories != null)
+    {
+        <div class="category-scroll d-flex gap-2 mb-4">
+            <a asp-controller="Home" asp-action="Index" 
+               class="category-pill @(string.IsNullOrEmpty(ViewBag.SelectedCategoryId as string) ? "btn btn-dark text-white" : "btn btn-outline-dark")">
+                Tümü
+            </a>
+            @foreach (var cat in (List<Udemy.WebUI.Models.Catalogs.CategoryViewModel>)ViewBag.Categories)
+            {
+                <a asp-controller="Home" asp-action="Index" asp-route-categoryId="@cat.Id" 
+                   class="category-pill @(ViewBag.SelectedCategoryId == cat.Id ? "btn btn-dark text-white" : "btn btn-outline-dark")">
+                    @cat.Name
+                </a>
+            }
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="section-title mb-0">
+            @if (!string.IsNullOrEmpty(ViewBag.SearchQuery as string))
+            {
+                <span>"@ViewBag.SearchQuery" için Arama Sonuçları</span>
+            }
+            else if (!string.IsNullOrEmpty(ViewBag.SelectedCategoryName as string))
+            {
+                <span>@ViewBag.SelectedCategoryName Kursları</span>
+            }
+            else
+            {
+                <span>Tüm Kurslar</span>
+            }
+        </h2>
+        <span class="text-muted small">@Model?.Count() kurs bulundu</span>
+    </div>
     
     @if (Model != null && Model.Any())
     {
@@ -138,12 +192,12 @@
     {
         <div class="text-center py-5">
             <i class="bi bi-collection-play" style="font-size: 4rem; color: #d1d7dc;"></i>
-            <h4 class="mt-3 text-muted">Henüz kurs bulunmamaktadır</h4>
-            <p class="text-muted">Yeni kurslar eklendiğinde burada görünecektir.</p>
+            <h4 class="mt-3 text-muted">Kurs bulunamadı</h4>
+            <p class="text-muted">Seçilen kategori veya arama kriterine uygun kurs bulunmamaktadır.</p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-sm mt-2">Tüm Kursları Göster</a>
         </div>
     }
 </div>
-
 
 @if (TempData["OrderSuccess"] != null && (bool)TempData["OrderSuccess"] == true)
 {

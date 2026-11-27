@@ -5,6 +5,9 @@ EXPOSE 80
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY ["Udemy.Shared/Udemy.Shared.csproj", "Udemy.Shared/"]
+COPY ["Order/Udemy.Order.Domain/Udemy.Order.Domain.csproj", "Order/Udemy.Order.Domain/"]
+COPY ["Order/Udemy.Order.Infrastructure/Udemy.Order.Infrastructure.csproj", "Order/Udemy.Order.Infrastructure/"]
+COPY ["Order/Udemy.Order.Application/Udemy.Order.Application.csproj", "Order/Udemy.Order.Application/"]
 COPY ["Order/Udemy.Order.API/Udemy.Order.API.csproj", "Order/Udemy.Order.API/"]
 RUN dotnet restore "Order/Udemy.Order.API/Udemy.Order.API.csproj"
 COPY . .

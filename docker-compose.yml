@@ -1,17 +1,6 @@
-name: udemy
+name: udemy-infra
 
 services:
-  # --- Infrastructure ---
-  udemy-mongodb:
-    image: mongo:latest
-    container_name: udemy-catalog-mongodb
-    ports:
-      - "27017:27017"
-    volumes:
-      - udemy-catalog-mongodb-data:/data/db
-    networks:
-      - udemy-network
-
   udemy-basket-redis:
     image: redis:7
     container_name: udemy-basket-redis
@@ -19,8 +8,14 @@ services:
       - "6379:6379"
     volumes:
       - udemy-basket-redis-data:/data
-    networks:
-      - udemy-network
+
+  udemy-mongodb:
+    image: mongo:latest
+    container_name: udemy-catalog-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - udemy-catalog-mongodb-data:/data/db
 
   udemy-discount-postgres:
     image: postgres:15
@@ -33,13 +28,6 @@ services:
       - "5432:5432"
     volumes:
       - udemy-discount-postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U admin -d discountdb" ]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks:
-      - udemy-network
 
   udemy-order-sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -53,13 +41,6 @@ services:
       - "1444:1433"
     volumes:
       - udemy-order-sqlserver-data:/var/opt/mssql
-    healthcheck:
-      test: [ "CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"Password12*\" -C -Q \"SELECT 1\" || exit 1" ]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-    networks:
-      - udemy-network
 
   udemy-identity-sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -70,228 +51,61 @@ services:
       ACCEPT_EULA: Y
       MSSQL_PID: Express
     ports:
-      - "1445:1433"
+      - "1433:1433"
     volumes:
       - udemy-identity-sqlserver-data:/var/opt/mssql
-    healthcheck:
-      test: [ "CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"Password12*\" -C -Q \"SELECT 1\" || exit 1" ]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-    networks:
-      - udemy-network
 
   udemy-rabbitmq:
     image: rabbitmq:3.13-management
     container_name: udemy-rabbitmq
     ports:
       - "5673:5672"
-      - "15674:15672"
+      - "15673:15672"
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
     volumes:
       - udemy-rabbitmq-data:/var/lib/rabbitmq
-    healthcheck:
-      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks:
-      - udemy-network
 
-  # --- Microservices ---
-  identityserver:
-    build:
-      context: .
-      dockerfile: Udemy.NewIdentityServer/Dockerfile
-    container_name: identityserver
+  udemy-minio:
+    image: minio/minio:latest
+    container_name: udemy-minio
+    restart: unless-stopped
     ports:
-      - "5001:8080"
+      - "9000:9000"
+      - "9001:9001"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=Server=udemy-identity-sqlserver;Database=IdentityDb;User=sa;Password=Password12*;TrustServerCertificate=True
-    depends_on:
-      udemy-identity-sqlserver:
-        condition: service_healthy
-    networks:
-      - udemy-network
-
-  gateway:
-    build:
-      context: .
-      dockerfile: Udemy.Gateway/Dockerfile
-    container_name: gateway
-    ports:
-      - "5000:8080"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - IdentityServerURL=http://identityserver:8080
-    networks:
-      - udemy-network
-
-  catalog-api:
-    build:
-      context: .
-      dockerfile: Catalog/Udemy.Catalog.API/Dockerfile
-    container_name: catalog-api
-    ports:
-      - "5011:8080"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - DatabaseOptions__ConnectionString=mongodb://udemy-mongodb:27017
-      - IdentityServerURL=http://identityserver:8080
-      - RabbitMQUrl=udemy-rabbitmq
-    depends_on:
-      - udemy-mongodb
-      - udemy-rabbitmq
-      - identityserver
-    networks:
-      - udemy-network
-
-  photostock-api:
-    build:
-      context: .
-      dockerfile: PhotoStock/Udemy.PhotoStock.API/Dockerfile
-    container_name: photostock-api
-    ports:
-      - "5012:8080"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - IdentityServerURL=http://identityserver:8080
-    depends_on:
-      - identityserver
-    networks:
-      - udemy-network
-
-  basket-api:
-    build:
-      context: .
-      dockerfile: Basket/Udemy.Basket.API/Dockerfile
-    container_name: basket-api
-    ports:
-      - "5013:8080"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - IdentityServerURL=http://identityserver:8080
-      - RedisSettings__Host=udemy-basket-redis
-      - RedisSettings__Port=6379
-    depends_on:
-      - udemy-basket-redis
-      - identityserver
-    networks:
-      - udemy-network
-
-  discount-api:
-    build:
-      context: .
-      dockerfile: Discount/Udemy.Discount.API/Dockerfile
-    container_name: discount-api
-    ports:
-      - "5014:8080"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__PostgreSQL=Host=udemy-discount-postgres;Port=5432;Database=discountdb;Username=admin;Password=Password12*
-      - IdentityServerURL=http://identityserver:8080
-    depends_on:
-      udemy-discount-postgres:
-        condition: service_healthy
-      identityserver:
-        condition: service_started
-    networks:
-      - udemy-network
-
-  order-api:
-    build:
-      context: .
-      dockerfile: Order/Udemy.Order.API/Dockerfile
-    container_name: order-api
-    ports:
-      - "5015:8080"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=Server=udemy-order-sqlserver;Database=OrderDb;User=sa;Password=Password12*;TrustServerCertificate=True
-      - IdentityServerURL=http://identityserver:8080
-      - RabbitMQUrl=udemy-rabbitmq
-    depends_on:
-      udemy-order-sqlserver:
-        condition: service_healthy
-      udemy-rabbitmq:
-        condition: service_healthy
-      identityserver:
-        condition: service_started
-    networks:
-      - udemy-network
-
-  fakepayment-api:
-    build:
-      context: .
-      dockerfile: FakePayment/Udemy.FakePayment.API/Dockerfile
-    container_name: fakepayment-api
-    ports:
-      - "5016:8080"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - IdentityServerURL=http://identityserver:8080
-      - RabbitMQUrl=udemy-rabbitmq
-    depends_on:
-      - identityserver
-      - udemy-rabbitmq
-    networks:
-      - udemy-network
-
-  invoice-api:
-    build:
-      context: .
-      dockerfile: Invoice/Udemy.Invoice.API/Dockerfile
-    container_name: invoice-api
-    ports:
-      - "5017:8080"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - RabbitMQUrl=udemy-rabbitmq
-    depends_on:
-      - udemy-rabbitmq
-    networks:
-      - udemy-network
-
-  webui:
-    build:
-      context: .
-      dockerfile: Udemy.WebUI/Dockerfile
-    container_name: webui
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - ServiceApiSettings__IdentityBaseUri=http://identityserver:8080
-      - ServiceApiSettings__GatewayBaseUri=http://gateway:8080
-      - ServiceApiSettings__PhotoStockUri=http://photostock-api:8080
-    ports:
-      - "5075:8080"
-    depends_on:
-      - identityserver
-      - gateway
-    networks:
-      - udemy-network
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: Password12*
+    volumes:
+      - udemy-minio-data:/data
+    command: server /data --console-address ":9001"
 
 volumes:
-  udemy-catalog-mongodb-data:
   udemy-basket-redis-data:
+    name: udemy_udemy-basket-redis-data
+    external: true
+  udemy-catalog-mongodb-data:
+    name: udemy_udemy-catalog-mongodb-data
+    external: true
   udemy-discount-postgres-data:
+    name: udemy_udemy-discount-postgres-data
+    external: true
   udemy-order-sqlserver-data:
+    name: udemy_udemy-order-sqlserver-data
+    external: true
   udemy-identity-sqlserver-data:
+    name: udemy_udemy-identity-sqlserver-data
+    external: true
   udemy-rabbitmq-data:
+    name: udemy_udemy-rabbitmq-data
+    external: true
+  udemy-minio-data:
+    name: udemy_udemy-minio-data
+    external: true
 
 networks:
-  udemy-network:
+  default:
     name: udemy-network
-    driver: bridge
+
+
