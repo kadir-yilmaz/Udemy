@@ -1,11 +1,11 @@
-# 1. IdentityServer (30001)
+# 1. IdentityServer (30001) - Tek replica: AddDeveloperSigningCredential JWK anahtari tutarliligi icin
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: udemy-identityserver
   namespace: udemy
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: udemy-identityserver
@@ -699,6 +699,10 @@ spec:
               valueFrom: { configMapKeyRef: { name: udemy-config, key: ServiceApiSettings__PhotoStockUri } }
             - name: ServiceApiSettings__PhotoStockPublicUri
               valueFrom: { configMapKeyRef: { name: udemy-config, key: ServiceApiSettings__PhotoStockPublicUri } }
+            - name: RedisOptions__Host
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: redis-host } }
+            - name: RedisOptions__Port
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: redis-port } }
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: 300m, memory: 384Mi }

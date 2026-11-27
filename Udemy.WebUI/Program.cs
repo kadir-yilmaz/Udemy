@@ -1,6 +1,8 @@
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using StackExchange.Redis;
 using Udemy.WebUI.Extensions;
 using Udemy.WebUI.Handler;
 using Udemy.WebUI.Helpers;
@@ -29,6 +31,17 @@ builder.Services.AddScoped<ClientCredentialTokenHandler>();
 
 // HttpClient Services
 builder.Services.AddHttpClientServices(builder.Configuration);
+
+// DataProtection (multi-replica podlar arasi cookie anahtari paylasimi icin Redis)
+var redisHost = builder.Configuration["RedisOptions:Host"];
+var redisPort = builder.Configuration["RedisOptions:Port"] ?? "6379";
+if (!string.IsNullOrWhiteSpace(redisHost))
+{
+    var redis = ConnectionMultiplexer.Connect($"{redisHost}:{redisPort},abortConnect=false");
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Udemy.WebUI")
+        .PersistKeysToStackExchangeRedis(redis, "UdemyWebUI-DataProtection-Keys");
+}
 
 // Authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
