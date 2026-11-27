@@ -1,4 +1,4 @@
-﻿namespace Udemy.Catalog.API.Dtos
+namespace Udemy.Catalog.API.Dtos
 {
     public class CategoryCreateDto
     {
