@@ -30,15 +30,18 @@ namespace Udemy.WebUI.Controllers
 
         public async Task<IActionResult> AddBasketItem(string courseId)
         {
+            var isAjax = Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+
             if (string.IsNullOrEmpty(courseId))
             {
-                return RedirectToAction("Index", "Home");
+                return isAjax ? Json(new { success = false, message = "Geçersiz kurs." }) : RedirectToAction("Index", "Home");
             }
             
             var course = await _catalogService.GetByCourseId(courseId);
             
             if (course == null)
             {
+                if (isAjax) return Json(new { success = false, message = "Kurs bulunamadı veya artık mevcut değil." });
                 TempData["Error"] = "Kurs bulunamadı veya artık mevcut değil.";
                 return RedirectToAction("Index", "Home");
             }
@@ -47,8 +50,9 @@ namespace Udemy.WebUI.Controllers
             var ownership = await _orderService.CheckCourseOwnership(courseId);
             if (ownership.Owns)
             {
+                if (isAjax) return Json(new { success = false, message = "Bu kursu zaten satın aldınız." });
                 TempData["Error"] = $"Bu kursu zaten satın aldınız. ({ownership.PurchaseDate:dd.MM.yyyy})";
-                return RedirectToAction("Detail", "Course", new { id = courseId });
+                return RedirectToAction("Detail", "Home", new { id = courseId });
             }
 
             var basketItem = new BasketItemViewModel 
@@ -60,6 +64,13 @@ namespace Udemy.WebUI.Controllers
             };
 
             await _basketService.AddBasketItem(basketItem);
+
+            if (isAjax)
+            {
+                var updatedBasket = await _basketService.Get();
+                var count = updatedBasket?.BasketItems?.Count ?? 1;
+                return Json(new { success = true, count });
+            }
 
             TempData["BasketNotification"] = "true";
 

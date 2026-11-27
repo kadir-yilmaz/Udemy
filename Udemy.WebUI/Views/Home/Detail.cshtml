@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = Model.Name;
 }
 
@@ -120,72 +120,44 @@
     }
 </style>
 
-<!-- Hero Card -->
-<div class="course-hero-card mt-2">
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <a asp-controller="Home" asp-action="Index" class="text-muted text-decoration-none small">Ana Sayfa</a>
-        <span class="text-muted small">/</span>
-        @if (Model.Category != null)
-        {
-            <a href="@Udemy.WebUI.Extensions.SlugHelper.BuildCategoryUrl(Model.Category.Name, Model.Category.Id)" class="course-cat-badge">@Model.Category.Name</a>
-        }
-        else
-        {
-            <span class="course-cat-badge">Genel</span>
-        }
-    </div>
-    <h1>@Model.Name</h1>
-    <p class="text-secondary fs-6 mb-3" style="max-width: 780px;">@Model.ShortDescription</p>
-    <div class="course-meta d-flex flex-wrap align-items-center gap-4">
-        <span>
-            <i class="bi bi-person-circle me-1" style="color: #7c3aed;"></i>
-            Eğitmen:
-            <a asp-controller="Instructor" asp-action="Profile" asp-route-id="@Model.UserId" asp-route-name="@Model.UserName" class="text-decoration-none fw-bold" style="color: #7c3aed;">
-                @(Model.UserName ?? "Eğitmen")
-            </a>
-        </span>
-        @if (Model.Feature?.Duration > 0)
-        {
-            <span><i class="bi bi-clock me-1" style="color: #7c3aed;"></i> @Model.Feature.Duration saat içerik</span>
-        }
-        @if (Model.CreatedTime.Year > 1900)
-        {
-            <span><i class="bi bi-calendar3 me-1" style="color: #7c3aed;"></i> @Model.CreatedTime.ToString("dd MMMM yyyy")</span>
-        }
-    </div>
-</div>
-
-<div class="container px-0">
-    <div class="row g-4">
-            <div class="col-lg-8">
-                <div class="course-hero-content">
-                    <span class="badge mb-3">@(Model.Category?.Name ?? "Genel")</span>
-                    <h1>@Model.Name</h1>
-                    <div class="mb-3">
-                        <span class="text-light me-2">Eğitmen:</span>
-                        <a asp-controller="Instructor" asp-action="Profile" asp-route-id="@Model.UserId" asp-route-name="@Model.UserName" class="text-decoration-none text-info fw-bold">
-                            @(Model.UserName ?? "Eğitmen")
-                        </a>
-                    </div>
-                    <p class="lead mb-3">@Model.ShortDescription</p>
-                    <div class="course-meta d-flex flex-wrap gap-3">
-                        @if (Model.Feature?.Duration > 0)
-                        {
-                            <span><i class="bi bi-clock me-1"></i> @Model.Feature.Duration saat içerik</span>
-                        }
-                        <span><i class="bi bi-calendar me-1"></i> @Model.CreatedTime.ToString("dd MMMM yyyy")</span>
-                    </div>
-                </div>
+<div class="row g-4 mt-1">
+    <!-- Main Content -->
+    <div class="col-lg-8">
+        <div class="border-bottom pb-4 mb-4">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <a asp-controller="Home" asp-action="Index" class="text-muted text-decoration-none small">Ana Sayfa</a>
+                <span class="text-muted small">/</span>
+                @if (Model.Category != null)
+                {
+                    <a href="@Udemy.WebUI.Extensions.SlugHelper.BuildCategoryUrl(Model.Category.Name, Model.Category.Id)" class="course-cat-badge">@Model.Category.Name</a>
+                }
+                else
+                {
+                    <span class="course-cat-badge">Genel</span>
+                }
+            </div>
+            <h1 class="fw-bold text-dark mb-2" style="font-size: 2rem; line-height: 1.25;">@Model.Name</h1>
+            <p class="text-secondary fs-6 mb-3">@Model.ShortDescription</p>
+            <div class="d-flex flex-wrap align-items-center gap-4 small text-secondary">
+                <span>
+                    <i class="bi bi-person-circle me-1" style="color: #7c3aed;"></i>
+                    Eğitmen:
+                    <a asp-controller="Instructor" asp-action="Profile" asp-route-id="@Model.UserId" asp-route-name="@Model.UserName" class="text-decoration-none fw-bold" style="color: #7c3aed;">
+                        @(Model.UserName ?? "Eğitmen")
+                    </a>
+                </span>
+                @if (Model.Feature?.Duration > 0)
+                {
+                    <span><i class="bi bi-clock me-1" style="color: #7c3aed;"></i> @Model.Feature.Duration saat içerik</span>
+                }
+                @if (Model.CreatedTime.Year > 1900)
+                {
+                    <span><i class="bi bi-calendar3 me-1" style="color: #7c3aed;"></i> @Model.CreatedTime.ToString("dd MMMM yyyy")</span>
+                }
             </div>
         </div>
-    </div>
-</div>
 
-<div class="container">
-    <div class="row">
-        <!-- Main Content -->
-        <div class="col-lg-8">
-            <!-- Course Image (Mobile Only) -->
+        <!-- Course Image (Mobile Only) -->
             <div class="d-lg-none mb-4">
                 <img src="@(Model.StockPictureUrl ?? "https://via.placeholder.com/750x422?text=Kurs+Resmi")" 
                      onerror="this.onerror=null;this.src='https://via.placeholder.com/750x422?text=Kurs+Resmi';"
@@ -344,21 +316,25 @@
                                 </p>
                             }
                         }
-                        else if (ViewBag.InBasket == true)
-                        {
-                            <a asp-controller="Basket" asp-action="Index" class="btn btn-dark w-100 fw-bold py-3 mb-2" style="background-color: #111116; border-color: #111116;">
-                                <i class="bi bi-cart-check-fill me-2" style="color: #c084fc;"></i>Sepete Git
-                            </a>
-                            <p class="text-center text-muted small mb-3">Bu kurs zaten sepetinizde</p>
-                        }
                         else
                         {
-                            <a asp-controller="Basket" asp-action="AddBasketItem" asp-route-courseId="@Model.Id" 
-                               class="btn btn-add-cart mb-3">
-                                <i class="bi bi-cart-plus me-2"></i>Sepete Ekle
-                            </a>
-                            
-                            <p class="text-center text-muted small mb-3">30 gün para iade garantisi</p>
+                            <div id="basketActionBox">
+                                @if (ViewBag.InBasket == true)
+                                {
+                                    <a asp-controller="Basket" asp-action="Index"
+                                       class="btn btn-dark w-100 fw-bold py-3 mb-2" style="background-color: #111116; border-color: #111116;">
+                                        <i class="bi bi-cart-check-fill me-2" style="color: #c084fc;"></i>Sepete Git
+                                    </a>
+                                    <p class="text-center text-muted small mb-3">Bu kurs zaten sepetinizde</p>
+                                }
+                                else
+                                {
+                                    <button type="button" id="btnAddToCart" data-course-id="@Model.Id" class="btn btn-add-cart mb-3">
+                                        <i class="bi bi-cart-plus me-2"></i>Sepete Ekle
+                                    </button>
+                                    <p class="text-center text-muted small mb-3">30 gün para iade garantisi</p>
+                                }
+                            </div>
                         }
                         
                         <hr>
@@ -379,3 +355,53 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const btn = document.getElementById('btnAddToCart');
+        const box = document.getElementById('basketActionBox');
+        if (!btn || !box) return;
+
+        btn.addEventListener('click', async function () {
+            const courseId = btn.dataset.courseId;
+            if (!courseId) return;
+
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Ekleniyor...';
+
+            try {
+                const res = await fetch('/Basket/AddBasketItem?courseId=' + encodeURIComponent(courseId), {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await res.json();
+
+                if (data && data.success) {
+                    box.innerHTML =
+                        '<a href="/Basket" class="btn btn-dark w-100 fw-bold py-3 mb-2" style="background-color: #111116; border-color: #111116;">' +
+                        '<i class="bi bi-cart-check-fill me-2" style="color: #c084fc;"></i>Sepete Git</a>' +
+                        '<p class="text-center text-muted small mb-3">Bu kurs zaten sepetinizde</p>';
+
+                    const badge = document.getElementById('basketCountBadge');
+                    if (badge && typeof data.count === 'number') {
+                        badge.textContent = data.count;
+                        badge.classList.remove('d-none');
+                    }
+
+                    const toastEl = document.getElementById('liveToast');
+                    if (toastEl && window.bootstrap) {
+                        new bootstrap.Toast(toastEl).show();
+                    }
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    alert((data && data.message) || 'Sepete eklenirken bir hata oluştu.');
+                }
+            } catch (e) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        });
+    });
+</script>

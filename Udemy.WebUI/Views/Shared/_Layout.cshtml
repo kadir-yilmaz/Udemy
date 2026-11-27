@@ -41,12 +41,12 @@
                     {
                         <div class="d-flex align-items-center">
                             <!-- Kurslarım (Satın Alınan Kurslar) -->
-                            <a asp-controller="User" asp-action="MyCourses" class="btn btn-link nav-action-link text-decoration-none me-2 px-2 py-1">
-                                <i class="bi bi-collection-play"></i> Kurslarım
+                            <a asp-controller="User" asp-action="MyCourses" class="btn btn-link nav-action-link text-decoration-none text-nowrap me-2 px-2 py-1">
+                                <i class="bi bi-collection-play"></i> Kurslarım @await Component.InvokeAsync("MyCourseCount")
                             </a>
 
                             <!-- Sepetim -->
-                            <a asp-controller="Basket" asp-action="Index" class="btn btn-link nav-action-link text-decoration-none me-2 px-2 py-1 position-relative">
+                            <a asp-controller="Basket" asp-action="Index" class="btn btn-link nav-action-link text-decoration-none text-nowrap me-2 px-2 py-1 position-relative">
                                 <i class="bi bi-cart3 fs-5"></i> Sepetim
                                 @await Component.InvokeAsync("BasketCount")
                             </a>
