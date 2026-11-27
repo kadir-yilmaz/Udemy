@@ -31,14 +31,6 @@ output "redis_endpoint" {
   value = aws_elasticache_cluster.redis.cache_nodes[0].address
 }
 
-output "rabbitmq_amqps_endpoints" {
-  value = aws_mq_broker.rabbitmq.instances[0].endpoints
-}
-
-output "rabbitmq_console_url" {
-  value = aws_mq_broker.rabbitmq.instances[0].console_url
-}
-
 output "s3_photos_bucket" {
   value = aws_s3_bucket.photos.bucket
 }

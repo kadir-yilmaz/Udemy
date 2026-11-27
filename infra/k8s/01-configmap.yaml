@@ -15,4 +15,4 @@ data:
   ServiceApiSettings__IdentityBaseUri: "http://udemy-identityserver:30001"
   ServiceApiSettings__GatewayBaseUri: "http://udemy-gateway:30000"
   ServiceApiSettings__PhotoStockUri: "http://udemy-photostock-api:30012"
-  ServiceApiSettings__PhotoStockPublicUri: "https://udemyphoto.kadiryilmaz.online"
+  ServiceApiSettings__PhotoStockPublicUri: "https://udemyphotostock.kadiryilmaz.online"

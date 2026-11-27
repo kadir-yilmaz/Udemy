@@ -13,7 +13,7 @@ Bu doküman, Udemy mikroservis projesini AWS EKS (stateless servisler) + AWS Man
 | **Ağ & Güvenlik** | **VPC + Security Group İzolasyonu** — RDS, ElastiCache ve Amazon MQ sadece EKS node SG'sinden erişilebilir (`publicly_accessible = false`) | ✅ Kararlaştırıldı |
 | **EKS Kalıcılık (PVC)** | Gerekmiyor — EKS içinde sadece stateless .NET servisleri çalışacak | ✅ Kararlaştırıldı |
 | **AWS Bölgesi (Region)** | `eu-north-1` (Stockholm — GameGaraj ile aynı; alternatif en yakın: `eu-central-1` Frankfurt) | ✅ Kararlaştırıldı |
-| **Node Grubu (EKS Worker)** | EKS Managed Node Group (EC2): **`2 x t3.medium`** (4 vCPU, 8 GB RAM toplam — Control Plane AWS managed) | ✅ Kararlaştırıldı |
+| **Node Grubu (EKS Worker)** | EKS Managed Node Group (EC2): **`2 x c7i-flex.large`** (Free Tier uyumlu, 2 vCPU, 4 GB RAM/node — Control Plane AWS managed) | ✅ Kararlaştırıldı |
 | **Dış Erişim & Domain** | **`ClusterIP` + Cloudflare Tunnel (`cloudflared`)** — `udemy.kadiryilmaz.online`, `udemygateway.kadiryilmaz.online` (AWS LB ücreti yok) | ✅ Kararlaştırıldı |
 | **Secret Yönetimi** | **K8s `Secret`** (`terraform output` üzerinden script veya GitHub Secret sync ile; ESO/Secrets Manager yok) | ✅ Kararlaştırıldı |
 | **K8s Deployment Yöntemi** | Saf K8s YAML (`infra/k8s`) vs Helm Chart (`infra/helm`) | ⏳ Sonra belirlenecek |
@@ -26,10 +26,10 @@ Bu doküman, Udemy mikroservis projesini AWS EKS (stateless servisler) + AWS Man
 
 | # | Udemy Bileşeni | Servis / Teknoloji | Adet | Port | Not |
 |---|---|---|---|---|---|
-| 1 | **SQL Server** (`IdentityDb` + `OrderDb`) | **AWS RDS for SQL Server** (`sqlserver-ex`) | 1 | `1433` | Tek instance içinde 2 DB tutulur |
-| 2 | **PostgreSQL** (`discountdb`) | **AWS RDS for PostgreSQL** | 1 | `5432` | `db.t3.micro` / `db.t4g.micro` |
+| 1 | **SQL Server** (`IdentityDb` + `OrderDb`) | **AWS RDS for SQL Server** (`sqlserver-ex`, `db.t3.micro`) | 1 | `1433` | Tek instance içinde 2 DB tutulur (Free Plan uyumlu) |
+| 2 | **PostgreSQL** (`discountdb`) | **AWS RDS for PostgreSQL** (`db.t3.micro`) | 1 | `5432` | Free Tier uyumlu |
 | 3 | **Redis** (`Basket.API`) | **AWS ElastiCache (Redis/Valkey)** | 1 | `6379` | Tek node (`cache.t3.micro`), Sentinel yok |
-| 4 | **RabbitMQ** (`Catalog`, `Order`, `FakePayment`, `Invoice`) | **Amazon MQ for RabbitMQ** | 1 | `5671` | `mq.t3.micro` tek broker — **TLS (`amqps://`) zorunlu** |
+| 4 | **RabbitMQ** (`Catalog`, `Order`, `FakePayment`, `Invoice`) | **CloudAMQP (Little Lemur — $0)** | 1 | `5671` / `5672` | AWS Free Plan'da Amazon MQ RabbitMQ desteklenmediği için ücretsiz CloudAMQP |
 | 5 | **MinIO** (`PhotoStock.API`) | **Amazon S3** | 1 bucket | HTTPS | `photos` bucket; MinIO yerine S3 kullanılır |
 | 6 | **MongoDB** (`Catalog.API` — `CatalogDb`) | **MongoDB Atlas (M0 Free)** | 1 | `27017` | RDS'te MongoDB yok; Atlas AWS `eu-north-1` ücretsiz tier |
 

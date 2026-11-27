@@ -1,0 +1,65 @@
+name: EKS ArgoCD Install
+
+on:
+  workflow_dispatch:
+    inputs:
+      argocd_version:
+        description: ArgoCD manifest version (e.g. stable, v2.13.3)
+        required: true
+        default: "stable"
+      setup_root_app:
+        description: Apply helm/apps/root-apps.yaml after install
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+
+concurrency:
+  group: udemy-eks-argocd
+  cancel-in-progress: false
+
+jobs:
+  install:
+    name: Install ArgoCD on EKS
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
+      EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME || 'udemy-eks' }}
+      ARGOCD_VERSION: ${{ github.event.inputs.argocd_version || 'stable' }}
+      SETUP_ROOT_APP: ${{ github.event.inputs.setup_root_app || 'true' }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Update Kubeconfig
+        run: |
+          aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER_NAME"
+          kubectl get nodes -o wide
+
+      - name: Install ArgoCD
+        run: |
+          set -euo pipefail
+          kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+          kubectl apply --server-side --force-conflicts -n argocd \
+            -f "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml"
+
+          kubectl -n argocd wait --for=condition=available deployment/argocd-server --timeout=180s
+          kubectl -n argocd wait --for=condition=available deployment/argocd-repo-server --timeout=180s
+
+      - name: Apply App-of-Apps (root-apps.yaml)
+        if: ${{ env.SETUP_ROOT_APP == 'true' }}
+        run: |
+          set -euo pipefail
+          kubectl apply -f helm/apps/root-apps.yaml
+          kubectl -n argocd get applications

@@ -61,37 +61,3 @@ resource "aws_security_group" "redis" {
     Name = "${var.project_name}-redis-sg"
   }
 }
-
-# 3. Amazon MQ (RabbitMQ) Security Group (5671 AMQPS + 443 Web Console)
-resource "aws_security_group" "mq" {
-  name        = "${var.project_name}-mq-sg"
-  description = "Sadece EKS node/podlarindan RabbitMQ AMQPS erisimi"
-  vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description     = "RabbitMQ AMQPS (TLS) from EKS"
-    from_port       = 5671
-    to_port         = 5671
-    protocol        = "tcp"
-    security_groups = [aws_eks_cluster.main.vpc_config[0].cluster_security_group_id]
-  }
-
-  ingress {
-    description     = "RabbitMQ Web Console from EKS"
-    from_port       = 443
-    to_port         = 443
-    protocol        = "tcp"
-    security_groups = [aws_eks_cluster.main.vpc_config[0].cluster_security_group_id]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "${var.project_name}-mq-sg"
-  }
-}

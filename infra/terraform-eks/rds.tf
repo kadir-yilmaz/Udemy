@@ -6,9 +6,8 @@ data "aws_rds_engine_version" "sqlserver" {
 }
 
 data "aws_rds_engine_version" "postgres" {
-  engine             = "postgres"
-  preferred_versions = ["16.4", "16.3", "15.8", "15.7"]
-  latest             = true
+  engine = "postgres"
+  latest = true
 }
 
 # 1. RDS SQL Server Express (IdentityDb + OrderDb ayni instance icinde)
@@ -16,7 +15,7 @@ resource "aws_db_instance" "sqlserver" {
   identifier             = "${var.project_name}-sqlserver"
   engine                 = "sqlserver-ex"
   engine_version         = data.aws_rds_engine_version.sqlserver.version
-  instance_class         = "db.t3.small"
+  instance_class         = "db.t3.micro"
   allocated_storage      = 20
   storage_type           = "gp3"
   license_model          = "license-included"

@@ -23,9 +23,9 @@ variable "eks_version" {
 }
 
 variable "node_instance_type" {
-  description = "EKS worker node EC2 tipi"
+  description = "EKS worker node EC2 tipi (Free Tier uyumlu: c7i-flex.large veya t3.small)"
   type        = string
-  default     = "t3.medium"
+  default     = "c7i-flex.large"
 }
 
 variable "node_capacity_type" {
@@ -60,18 +60,6 @@ variable "db_username" {
 
 variable "db_password" {
   description = "RDS master sifresi (en az 8 karakter, buyuk/kucuk harf + rakam icermeli)"
-  type        = string
-  sensitive   = true
-}
-
-variable "mq_username" {
-  description = "Amazon MQ RabbitMQ kullanici adi"
-  type        = string
-  default     = "udemyadmin"
-}
-
-variable "mq_password" {
-  description = "Amazon MQ RabbitMQ sifresi (en az 12 karakter, / ve = icermemeli)"
   type        = string
   sensitive   = true
 }

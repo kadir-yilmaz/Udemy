@@ -359,6 +359,10 @@ spec:
               valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-user } }
             - name: RabbitMQPassword
               valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-password } }
+            - name: Iyzipay__ApiKey
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: iyzico-api-key } }
+            - name: Iyzipay__SecretKey
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: iyzico-secret-key } }
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: 300m, memory: 384Mi }
@@ -411,6 +415,12 @@ spec:
               valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-user } }
             - name: RabbitMQPassword
               valueFrom: { secretKeyRef: { name: udemy-secrets, key: rabbitmq-password } }
+            - name: EmailSettings__SmtpUsername
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: smtp-username } }
+            - name: EmailSettings__SmtpPassword
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: smtp-password } }
+            - name: EmailSettings__FromEmail
+              valueFrom: { secretKeyRef: { name: udemy-secrets, key: smtp-username } }
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: 300m, memory: 384Mi }
