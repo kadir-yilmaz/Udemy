@@ -11,6 +11,9 @@ namespace Udemy.Catalog.API.Models
 
         public string Name { get; set; }
 
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string? ParentId { get; set; }
+
         [BsonDefaultValue(true)]
         public bool ShowOnHome { get; set; } = true;
     }

@@ -22,6 +22,6 @@ namespace Udemy.WebUI.Services.Abstract
 
         Task<bool> UpdateCategoryShowOnHomeAsync(string categoryId, bool showOnHome);
 
-        Task<bool> CreateCategoryAsync(string name);
+        Task<bool> CreateCategoryAsync(string name, string? parentId = null, bool showOnHome = true);
     }
 }

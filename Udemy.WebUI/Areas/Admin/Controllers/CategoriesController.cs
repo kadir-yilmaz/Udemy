@@ -31,7 +31,7 @@ public class CategoriesController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(string name)
+    public async Task<IActionResult> Create(string name, string? parentId = null, bool showOnHome = true)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -39,7 +39,7 @@ public class CategoriesController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var ok = await _catalogService.CreateCategoryAsync(name.Trim());
+        var ok = await _catalogService.CreateCategoryAsync(name.Trim(), parentId, showOnHome);
         if (ok)
             _notyf.Success($"'{name.Trim()}' kategorisi eklendi.");
         else

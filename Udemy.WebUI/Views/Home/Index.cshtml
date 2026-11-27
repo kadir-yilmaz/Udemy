@@ -83,10 +83,11 @@
 
 @if (allCategories.Any())
 {
+    var rootCategories = allCategories.Where(c => string.IsNullOrEmpty(c.ParentId)).ToList();
     <div class="top-cat-strip">
         <div class="container d-flex align-items-center justify-content-center gap-2 overflow-auto">
             <a asp-controller="Home" asp-action="Courses" class="top-cat-link fw-semibold">Tüm Kurslar</a>
-            @foreach (var cat in allCategories)
+            @foreach (var cat in rootCategories)
             {
                 <a asp-controller="Home" asp-action="Courses" asp-route-categoryId="@cat.Id" class="top-cat-link">@cat.Name</a>
             }
@@ -97,12 +98,26 @@
 <div class="container py-4">
     @{
         var anySectionRendered = false;
+        var childLookup = allCategories
+            .Where(c => !string.IsNullOrEmpty(c.ParentId))
+            .GroupBy(c => c.ParentId!)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToList());
+        HashSet<string> GetHomeSubtreeIds(string rootId)
+        {
+            var set = new HashSet<string> { rootId };
+            if (childLookup.TryGetValue(rootId, out var kids))
+                foreach (var k in kids)
+                    foreach (var sub in GetHomeSubtreeIds(k))
+                        set.Add(sub);
+            return set;
+        }
     }
 
     @foreach (var cat in homeCategories)
     {
+        var subtreeIds = GetHomeSubtreeIds(cat.Id);
         var catCourses = (Model ?? new List<CourseViewModel>())
-            .Where(c => c.CategoryId == cat.Id)
+            .Where(c => subtreeIds.Contains(c.CategoryId))
             .Take(5)
             .ToList();
 

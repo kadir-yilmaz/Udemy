@@ -40,21 +40,43 @@ namespace Udemy.WebUI.Controllers
             return View(courses);
         }
 
-        public async Task<IActionResult> Courses(string? categoryId = null, string? search = null, string? sort = null)
+        public async Task<IActionResult> Courses(string? categoryId = null, string? search = null, string? sort = null, int page = 1)
         {
+            const int pageSize = 25; // 5x5 grid
             var allCourses = await _catalogService.GetAllCourseAsync() ?? new List<Models.Catalogs.CourseViewModel>();
             var categories = await _catalogService.GetAllCategoryAsync() ?? new List<Models.Catalogs.CategoryViewModel>();
 
+            var childrenMap = categories
+                .Where(c => !string.IsNullOrEmpty(c.ParentId))
+                .GroupBy(c => c.ParentId!)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToList());
+
+            HashSet<string> GetSubtreeIds(string rootId)
+            {
+                var set = new HashSet<string> { rootId };
+                if (childrenMap.TryGetValue(rootId, out var kids))
+                {
+                    foreach (var kid in kids)
+                        foreach (var sub in GetSubtreeIds(kid))
+                            set.Add(sub);
+                }
+                return set;
+            }
+
             ViewBag.TotalCourseCount = allCourses.Count;
-            ViewBag.CategoryCounts = allCourses
-                .GroupBy(c => c.CategoryId)
-                .ToDictionary(g => g.Key, g => g.Count());
+            ViewBag.CategoryCounts = categories.ToDictionary(
+                c => c.Id,
+                c => {
+                    var ids = GetSubtreeIds(c.Id);
+                    return allCourses.Count(course => ids.Contains(course.CategoryId));
+                });
 
             var filtered = allCourses.AsEnumerable();
 
             if (!string.IsNullOrEmpty(categoryId))
             {
-                filtered = filtered.Where(x => x.CategoryId == categoryId);
+                var targetIds = GetSubtreeIds(categoryId);
+                filtered = filtered.Where(x => targetIds.Contains(x.CategoryId));
                 var selectedCat = categories.FirstOrDefault(x => x.Id == categoryId);
                 ViewBag.SelectedCategoryName = selectedCat?.Name;
                 ViewBag.SelectedCategoryId = categoryId;
@@ -76,11 +98,23 @@ namespace Udemy.WebUI.Controllers
                 _ => filtered
             };
 
+            var totalFiltered = filtered.Count();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalFiltered / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            var pagedCourses = filtered
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
             ViewBag.Sort = sort;
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalFilteredCount = totalFiltered;
             ViewBag.Categories = categories;
             ViewBag.OwnedCourseIds = await _orderService.GetOwnedCourseIds();
 
-            return View(filtered.ToList());
+            return View(pagedCourses);
         }
 
         public async Task<IActionResult> Detail(string id)

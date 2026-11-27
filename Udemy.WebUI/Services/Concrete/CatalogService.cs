@@ -51,9 +51,14 @@ namespace Udemy.WebUI.Services.Concrete
             return response.IsSuccessStatusCode;
         }
 
-        public async Task<bool> CreateCategoryAsync(string name)
+        public async Task<bool> CreateCategoryAsync(string name, string? parentId = null, bool showOnHome = true)
         {
-            var response = await _client.PostAsJsonAsync("categories", new { Name = name });
+            var response = await _client.PostAsJsonAsync("categories", new
+            {
+                Name = name,
+                ParentId = string.IsNullOrWhiteSpace(parentId) ? null : parentId,
+                ShowOnHome = showOnHome
+            });
             return response.IsSuccessStatusCode;
         }
 
