@@ -1,4 +1,4 @@
-﻿using Udemy.Catalog.API.Dtos;
+using Udemy.Catalog.API.Dtos;
 
 namespace Udemy.Catalog.API.Services.Abstract
 {

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Udemy.Catalog.API.Dtos;
 using Udemy.Catalog.API.Services.Abstract;
 
