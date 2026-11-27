@@ -49,11 +49,6 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <div class="d-flex align-items-center">
-                            <!-- Token Demo -->
-                            <a asp-controller="TokenDemo" asp-action="Index" class="btn btn-link text-white text-decoration-none me-2">
-                                <i class="bi bi-shield-lock"></i> Token Demo
-                            </a>
-                            
                             <!-- Kurslarım (Satın Alınan Kurslar) -->
                             <a asp-controller="User" asp-action="MyCourses" class="btn btn-link text-white text-decoration-none me-2">
                                 <i class="bi bi-collection-play"></i> Kurslarım
