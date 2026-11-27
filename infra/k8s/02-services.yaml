@@ -5,7 +5,7 @@ metadata:
   name: udemy-identityserver
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-identityserver
@@ -14,6 +14,24 @@ spec:
       labels:
         app: udemy-identityserver
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-identityserver
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-identityserver
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-identityserver
           image: ghcr.io/kadir-yilmaz/udemy-identityserver:latest
@@ -53,7 +71,7 @@ metadata:
   name: udemy-catalog-api
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-catalog-api
@@ -62,6 +80,24 @@ spec:
       labels:
         app: udemy-catalog-api
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-catalog-api
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-catalog-api
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-catalog-api
           image: ghcr.io/kadir-yilmaz/udemy-catalog-api:latest
@@ -115,7 +151,7 @@ metadata:
   name: udemy-photostock-api
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-photostock-api
@@ -124,6 +160,24 @@ spec:
       labels:
         app: udemy-photostock-api
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-photostock-api
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-photostock-api
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-photostock-api
           image: ghcr.io/kadir-yilmaz/udemy-photostock-api:latest
@@ -173,7 +227,7 @@ metadata:
   name: udemy-basket-api
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-basket-api
@@ -182,6 +236,24 @@ spec:
       labels:
         app: udemy-basket-api
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-basket-api
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-basket-api
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-basket-api
           image: ghcr.io/kadir-yilmaz/udemy-basket-api:latest
@@ -223,7 +295,7 @@ metadata:
   name: udemy-discount-api
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-discount-api
@@ -232,6 +304,24 @@ spec:
       labels:
         app: udemy-discount-api
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-discount-api
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-discount-api
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-discount-api
           image: ghcr.io/kadir-yilmaz/udemy-discount-api:latest
@@ -273,7 +363,7 @@ metadata:
   name: udemy-order-api
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-order-api
@@ -282,6 +372,24 @@ spec:
       labels:
         app: udemy-order-api
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-order-api
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-order-api
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-order-api
           image: ghcr.io/kadir-yilmaz/udemy-order-api:latest
@@ -329,7 +437,7 @@ metadata:
   name: udemy-fakepayment-api
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-fakepayment-api
@@ -338,6 +446,24 @@ spec:
       labels:
         app: udemy-fakepayment-api
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-fakepayment-api
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-fakepayment-api
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-fakepayment-api
           image: ghcr.io/kadir-yilmaz/udemy-fakepayment-api:latest
@@ -387,7 +513,7 @@ metadata:
   name: udemy-invoice-api
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-invoice-api
@@ -396,6 +522,24 @@ spec:
       labels:
         app: udemy-invoice-api
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-invoice-api
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-invoice-api
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-invoice-api
           image: ghcr.io/kadir-yilmaz/udemy-invoice-api:latest
@@ -445,7 +589,7 @@ metadata:
   name: udemy-gateway
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-gateway
@@ -454,6 +598,24 @@ spec:
       labels:
         app: udemy-gateway
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-gateway
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-gateway
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-gateway
           image: ghcr.io/kadir-yilmaz/udemy-gateway:latest
@@ -491,7 +653,7 @@ metadata:
   name: udemy-webui
   namespace: udemy
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: udemy-webui
@@ -500,6 +662,24 @@ spec:
       labels:
         app: udemy-webui
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: udemy-webui
+          matchLabelKeys:
+            - pod-template-hash
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: udemy-webui
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-webui
           image: ghcr.io/kadir-yilmaz/udemy-webui:latest
