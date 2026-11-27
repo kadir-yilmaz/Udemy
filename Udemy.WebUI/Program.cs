@@ -48,8 +48,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, opts =>
     {
         opts.LoginPath = "/Auth/SignIn";
-        opts.ExpireTimeSpan = TimeSpan.FromDays(30);
-        opts.SlidingExpiration = true;
+        opts.ExpireTimeSpan = TimeSpan.FromDays(7);
+        opts.SlidingExpiration = false;
         opts.Cookie.Name = "UdemyCookie";
     });
 

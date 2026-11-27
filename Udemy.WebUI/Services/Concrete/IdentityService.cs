@@ -147,7 +147,7 @@ namespace Udemy.WebUI.Services.Concrete
             }
             var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
 
-            var authProps = new AuthenticationProperties { IsPersistent = signinInput.IsRemember };
+            var authProps = new AuthenticationProperties { IsPersistent = true };
             authProps.StoreTokens(new List<AuthenticationToken>
             {
                 new() { Name = AccessToken, Value = token.AccessToken! },
