@@ -1,3 +1,4 @@
+using AspNetCoreHero.ToastNotification.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Udemy.WebUI.Models.Orders;
@@ -10,11 +11,13 @@ namespace Udemy.WebUI.Controllers
     {
         private readonly IBasketService _basketService;
         private readonly IOrderService _orderService;
+        private readonly INotyfService _notyf;
 
-        public OrderController(IBasketService basketService, IOrderService orderService)
+        public OrderController(IBasketService basketService, IOrderService orderService, INotyfService notyf)
         {
             _basketService = basketService;
             _orderService = orderService;
+            _notyf = notyf;
         }
 
         public async Task<IActionResult> Checkout()
@@ -29,6 +32,7 @@ namespace Udemy.WebUI.Controllers
             if (!ModelState.IsValid)
             {
                 await PopulateCheckoutViewAsync();
+                _notyf.Warning("Lütfen adres ve kart bilgilerinizi kontrol edin.");
                 return View(checkoutInfoInput);
             }
 
@@ -37,7 +41,7 @@ namespace Udemy.WebUI.Controllers
             if (!orderSuspend.IsSuccessful)
             {
                 await PopulateCheckoutViewAsync();
-                ViewBag.error = orderSuspend.Error;
+                _notyf.Error("Ödeme işlemi şu anda tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyin.");
                 return View(checkoutInfoInput);
             }
 

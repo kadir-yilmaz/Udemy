@@ -1,3 +1,5 @@
+using AspNetCoreHero.ToastNotification;
+using AspNetCoreHero.ToastNotification.Extensions;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -60,6 +62,14 @@ builder.Services.AddValidatorsFromAssemblyContaining<CourseCreateInputValidator>
 // MVC
 builder.Services.AddControllersWithViews();
 
+// Toast Notifications (AspNetCoreHero.ToastNotification - sag altta)
+builder.Services.AddNotyf(config =>
+{
+    config.DurationInSeconds = 6;
+    config.IsDismissable = true;
+    config.Position = NotyfPosition.BottomRight;
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -76,6 +86,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseNotyf();
 
 app.MapControllerRoute(
     name: "areas",

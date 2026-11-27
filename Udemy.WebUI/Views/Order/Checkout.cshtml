@@ -141,14 +141,6 @@
                         <span class="fs-4 fw-bold text-primary">@ViewBag.basket.TotalPrice TL</span>
                     </div>
                 }
-
-                @if (ViewBag.error != null)
-                {
-                    <div class="alert alert-danger d-flex align-items-center mt-3" role="alert">
-                        <i class="bi bi-exclamation-triangle-fill flex-shrink-0 me-2"></i>
-                        <div>@ViewBag.error</div>
-                    </div>
-                }
             </div>
             <div class="card-footer bg-white border-0 p-4 pt-0">
                 <button type="submit" form="checkoutForm" class="btn btn-success w-100 py-3 fw-bold shadow-sm">

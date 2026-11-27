@@ -31,10 +31,13 @@ builder.Services.AddMassTransit(x =>
     
     x.UsingRabbitMq((context, cfg) =>
     {
-        cfg.Host(rabbitMqHost, rabbitMqPort, "/", host =>
+        var rabbitMqUser = builder.Configuration["RabbitMQUser"] ?? "guest";
+        var rabbitMqPass = builder.Configuration["RabbitMQPassword"] ?? "guest";
+        var rabbitMqVHost = builder.Configuration["RabbitMQVirtualHost"] ?? (rabbitMqUser != "guest" ? rabbitMqUser : "/");
+        cfg.Host(rabbitMqHost, rabbitMqPort, rabbitMqVHost, host =>
         {
-            host.Username("guest");
-            host.Password("guest");
+            host.Username(rabbitMqUser);
+            host.Password(rabbitMqPass);
         });
         
         cfg.ReceiveEndpoint("invoice-requested-service", e =>
