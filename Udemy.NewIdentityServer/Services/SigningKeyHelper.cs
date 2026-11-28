@@ -8,6 +8,8 @@ public static class SigningKeyHelper
 {
     public static RsaSecurityKey GetOrCreateRsaSigningKey(string connectionString)
     {
+        EnsureDatabaseExists(connectionString);
+
         using var conn = new SqlConnection(connectionString);
         conn.Open();
 
@@ -57,6 +59,32 @@ public static class SigningKeyHelper
             // Baska bir pod ayni anda ilk anahtari olusturduysa DB'den oku
             return ReadKey(conn) ?? throw new InvalidOperationException("SigningKey could not be loaded from SQL Server.");
         }
+    }
+
+    private static void EnsureDatabaseExists(string connectionString)
+    {
+        var builder = new SqlConnectionStringBuilder(connectionString);
+        var dbName = builder.InitialCatalog;
+        if (string.IsNullOrWhiteSpace(dbName) ||
+            string.Equals(dbName, "master", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        builder.InitialCatalog = "master";
+        using var masterConn = new SqlConnection(builder.ConnectionString);
+        masterConn.Open();
+
+        using var cmd = masterConn.CreateCommand();
+        cmd.CommandText = """
+            IF DB_ID(@dbName) IS NULL
+            BEGIN
+                DECLARE @sql NVARCHAR(MAX) = N'CREATE DATABASE ' + QUOTENAME(@dbName);
+                EXEC sp_executesql @sql;
+            END
+            """;
+        cmd.Parameters.AddWithValue("@dbName", dbName);
+        cmd.ExecuteNonQuery();
     }
 
     private static RsaSecurityKey? ReadKey(SqlConnection conn)
