@@ -87,10 +87,13 @@ namespace Udemy.WebUI.Controllers
 
             if (!string.IsNullOrEmpty(search))
             {
+                var trCompare = System.Globalization.CultureInfo.GetCultureInfo("tr-TR").CompareInfo;
+                var opts = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
                 filtered = filtered.Where(x =>
-                    (x.Name != null && x.Name.Contains(search, StringComparison.OrdinalIgnoreCase)) ||
-                    (x.Description != null && x.Description.Contains(search, StringComparison.OrdinalIgnoreCase)) ||
-                    (x.UserName != null && x.UserName.Contains(search, StringComparison.OrdinalIgnoreCase)));
+                    (x.Name != null && trCompare.IndexOf(x.Name, search, opts) >= 0) ||
+                    (x.Description != null && trCompare.IndexOf(x.Description, search, opts) >= 0) ||
+                    (x.UserName != null && trCompare.IndexOf(x.UserName, search, opts) >= 0) ||
+                    (x.Category?.Name != null && trCompare.IndexOf(x.Category.Name, search, opts) >= 0));
                 ViewBag.SearchQuery = search;
             }
 
@@ -118,6 +121,73 @@ namespace Udemy.WebUI.Controllers
             ViewBag.OwnedCourseIds = await _orderService.GetOwnedCourseIds();
 
             return View("Courses", pagedCourses);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> SearchSuggestions(string? q)
+        {
+            var term = (q ?? string.Empty).Trim();
+            if (term.Length < 1)
+            {
+                return Json(new { suggestions = Array.Empty<object>(), courses = Array.Empty<object>() });
+            }
+
+            var trCompare = System.Globalization.CultureInfo.GetCultureInfo("tr-TR").CompareInfo;
+            var opts = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+
+            var coursesTask = _catalogService.GetAllCourseAsync();
+            var categoriesTask = _catalogService.GetAllCategoryAsync();
+            await Task.WhenAll(coursesTask, categoriesTask);
+
+            var allCourses = coursesTask.Result ?? new List<Models.Catalogs.CourseViewModel>();
+            var allCategories = categoriesTask.Result ?? new List<Models.Catalogs.CategoryViewModel>();
+
+            var matchedCourses = allCourses
+                .Where(c =>
+                    (c.Name != null && trCompare.IndexOf(c.Name, term, opts) >= 0) ||
+                    (c.Description != null && trCompare.IndexOf(c.Description, term, opts) >= 0) ||
+                    (c.UserName != null && trCompare.IndexOf(c.UserName, term, opts) >= 0) ||
+                    (c.Category?.Name != null && trCompare.IndexOf(c.Category.Name, term, opts) >= 0))
+                .Take(5)
+                .Select(c => new
+                {
+                    id = c.Id,
+                    name = c.Name,
+                    instructor = c.UserName ?? "Eğitmen",
+                    pictureUrl = c.StockPictureUrl,
+                    url = Udemy.WebUI.Extensions.SlugHelper.BuildCourseUrl(c.Name, c.Id)
+                })
+                .ToList();
+
+            var suggestionTexts = new List<string> { term };
+
+            foreach (var cat in allCategories.Where(c => !string.IsNullOrWhiteSpace(c.Name) && trCompare.IndexOf(c.Name, term, opts) >= 0))
+            {
+                if (!suggestionTexts.Any(s => string.Equals(s, cat.Name, StringComparison.OrdinalIgnoreCase)))
+                    suggestionTexts.Add(cat.Name);
+                if (suggestionTexts.Count >= 6) break;
+            }
+
+            foreach (var c in matchedCourses)
+            {
+                if (!string.IsNullOrWhiteSpace(c.name) &&
+                    !suggestionTexts.Any(s => string.Equals(s, c.name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    suggestionTexts.Add(c.name);
+                }
+                if (suggestionTexts.Count >= 6) break;
+            }
+
+            var suggestions = suggestionTexts
+                .Take(6)
+                .Select(text => new
+                {
+                    text,
+                    url = "/Home/Courses?search=" + Uri.EscapeDataString(text)
+                })
+                .ToList();
+
+            return Json(new { suggestions, courses = matchedCourses });
         }
 
         public async Task<IActionResult> CoursesBySlug(string slug, string? search = null, string? sort = null, int page = 1)

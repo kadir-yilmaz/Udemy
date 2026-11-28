@@ -26,15 +26,24 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <!-- Arama Çubuğu -->
-                    <form class="d-flex flex-grow-1 mx-lg-4 my-2 my-sm-0" asp-controller="Home" asp-action="Index" method="get">
-                        <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                            <input class="form-control border-start-0" type="search" name="search" placeholder="Kurs, konu veya eğitmen arayın..." aria-label="Arama" value="@ViewBag.SearchQuery">
+                    <!-- Arama Çubuğu (Canlı Öneri + Kurs Sonuçları) -->
+                    <form class="d-flex flex-grow-1 mx-lg-4 my-2 my-sm-0 position-relative" id="navSearchForm" asp-controller="Home" asp-action="Courses" method="get" autocomplete="off">
+                        <div class="input-group nav-search-box w-100">
+                            <span class="input-group-text bg-white border-end-0 text-muted ps-3" style="border-radius: 999px 0 0 999px;">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input class="form-control border-start-0 pe-3" id="navSearchInput" type="search" name="search"
+                                   placeholder="Kurs, konu veya eğitmen arayın..." aria-label="Arama"
+                                   value="@ViewBag.SearchQuery" style="border-radius: 0 999px 999px 0; box-shadow: none;">
                             @if (!string.IsNullOrEmpty(ViewBag.SelectedCategoryId as string))
                             {
                                 <input type="hidden" name="categoryId" value="@ViewBag.SelectedCategoryId" />
                             }
+                        </div>
+
+                        <div id="navSearchDropdown" class="d-none position-absolute start-0 end-0 bg-white border shadow-lg rounded-3 mt-1 overflow-auto"
+                             style="top: 100%; max-height: 72vh; z-index: 1060;">
+                            <div id="navSearchBody"></div>
                         </div>
                     </form>
                     @if (User.Identity?.IsAuthenticated == true)
@@ -124,6 +133,119 @@
         }
     </script>
     
+    <script>
+        (function () {
+            const form = document.getElementById('navSearchForm');
+            const input = document.getElementById('navSearchInput');
+            const dropdown = document.getElementById('navSearchDropdown');
+            const body = document.getElementById('navSearchBody');
+            if (!form || !input || !dropdown || !body) return;
+
+            let timer = null;
+            let lastQuery = '';
+
+            function esc(str) {
+                const div = document.createElement('div');
+                div.textContent = str || '';
+                return div.innerHTML;
+            }
+
+            function hide() {
+                dropdown.classList.add('d-none');
+            }
+
+            function render(data, query) {
+                const suggestions = (data && data.suggestions) || [];
+                const courses = (data && data.courses) || [];
+
+                if (!suggestions.length && !courses.length) {
+                    body.innerHTML = '<div class="p-3 text-muted small text-center">"' + esc(query) + '" için sonuç bulunamadı.</div>';
+                    dropdown.classList.remove('d-none');
+                    return;
+                }
+
+                let html = '';
+                if (suggestions.length) {
+                    html += '<div class="search-section-title">Arama Önerileri</div>';
+                    suggestions.forEach(s => {
+                        html += '<a class="search-sug-item" href="' + s.url + '">' +
+                            '<i class="bi bi-search text-muted"></i>' +
+                            '<span class="text-truncate">' + esc(s.text) + '</span>' +
+                            '</a>';
+                    });
+                }
+
+                if (suggestions.length && courses.length) {
+                    html += '<hr class="my-1 border-light">';
+                }
+
+                if (courses.length) {
+                    html += '<div class="search-section-title">Kurslar</div>';
+                    courses.forEach(c => {
+                        const img = c.pictureUrl || 'https://via.placeholder.com/88x88?text=Kurs';
+                        html += '<a class="search-course-item" href="' + c.url + '">' +
+                            '<img class="search-course-thumb" src="' + esc(img) + '" alt="" onerror="this.onerror=null;this.src=\'https://via.placeholder.com/88x88?text=Kurs\';">' +
+                            '<div class="min-w-0">' +
+                            '<div class="fw-semibold text-dark text-truncate" style="font-size: 0.9rem;">' + esc(c.name) + '</div>' +
+                            '<div class="text-muted small text-truncate">Kurs • ' + esc(c.instructor) + '</div>' +
+                            '</div>' +
+                            '</a>';
+                    });
+                }
+
+                body.innerHTML = html;
+                dropdown.classList.remove('d-none');
+            }
+
+            async function search(q) {
+                try {
+                    const res = await fetch('/Home/SearchSuggestions?q=' + encodeURIComponent(q));
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (input.value.trim() === q) {
+                        render(data, q);
+                    }
+                } catch { }
+            }
+
+            input.addEventListener('input', function () {
+                const q = input.value.trim();
+                clearTimeout(timer);
+                if (!q) {
+                    lastQuery = '';
+                    hide();
+                    return;
+                }
+                timer = setTimeout(function () {
+                    lastQuery = q;
+                    search(q);
+                }, 180);
+            });
+
+            input.addEventListener('focus', function () {
+                const q = input.value.trim();
+                if (q) {
+                    if (q === lastQuery && body.innerHTML) {
+                        dropdown.classList.remove('d-none');
+                    } else {
+                        lastQuery = q;
+                        search(q);
+                    }
+                }
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!form.contains(e.target)) {
+                    hide();
+                }
+            });
+
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') hide();
+            });
+        })();
+    </script>
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
