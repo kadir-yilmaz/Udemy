@@ -43,6 +43,9 @@ namespace Udemy.WebUI.Models.Catalogs
         [JsonPropertyName("categoryId")]
         public string CategoryId { get; set; }
 
+        [JsonPropertyName("showOnHome")]
+        public bool ShowOnHome { get; set; }
+
         [JsonPropertyName("category")]
         public CategoryViewModel Category { get; set; }
     }

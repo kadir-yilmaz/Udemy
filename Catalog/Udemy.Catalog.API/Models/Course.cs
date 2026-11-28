@@ -1,4 +1,4 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver.Core.Misc;
 
@@ -28,6 +28,8 @@ namespace Udemy.Catalog.API.Models
 
         [BsonRepresentation(BsonType.ObjectId)]
         public string CategoryId { get; set; }
+
+        public bool ShowOnHome { get; set; }
 
         [BsonIgnore]
         public Category Category { get; set; }

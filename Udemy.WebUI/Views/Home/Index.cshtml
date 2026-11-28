@@ -23,7 +23,8 @@
         width: 100%;
         padding-top: 56.25%;
         overflow: hidden;
-        background-color: #f7f9fa;
+        background-color: #f8fafc;
+        border-bottom: 1px solid #f1f5f9;
     }
     .course-image-wrapper img {
         position: absolute;
@@ -31,7 +32,7 @@
         left: 0;
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
     }
     .course-title {
         font-size: 0.95rem;
@@ -68,6 +69,7 @@
 <div class="container py-4">
     @{
         var anySectionRendered = false;
+        var showcaseCourses = ViewBag.ShowcaseCourses as List<CourseViewModel> ?? new List<CourseViewModel>();
         var childLookup = allCategories
             .Where(c => !string.IsNullOrEmpty(c.ParentId))
             .GroupBy(c => c.ParentId!)
@@ -81,6 +83,55 @@
                         set.Add(sub);
             return set;
         }
+    }
+
+    @if (showcaseCourses.Any())
+    {
+        anySectionRendered = true;
+        <section class="mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-fire text-warning me-2"></i>Çok Satanlar
+                </h4>
+                <a asp-controller="Home" asp-action="Courses" class="see-all-link">
+                    Tüm Kursları Gör &gt;
+                </a>
+            </div>
+
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3">
+                @foreach (var item in showcaseCourses)
+                {
+                    <div class="col">
+                        <a href="@Udemy.WebUI.Extensions.SlugHelper.BuildCourseUrl(item.Name, item.Id)" class="text-decoration-none">
+                            <div class="card course-card h-100">
+                                <div class="course-image-wrapper">
+                                    <img src="@(item.StockPictureUrl ?? "https://via.placeholder.com/480x270?text=Kurs+Resmi")"
+                                         alt="@item.Name"
+                                         onerror="this.onerror=null;this.src='https://via.placeholder.com/480x270?text=Kurs+Resmi';">
+                                </div>
+                                <div class="card-body d-flex flex-column p-3">
+                                    <h6 class="course-title mb-1">@item.Name</h6>
+                                    <div class="course-instructor mb-2">@(item.UserName ?? "Eğitmen")</div>
+                                    <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                                        @if (ownedIds.Contains(item.Id))
+                                        {
+                                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+                                                <i class="bi bi-check-circle-fill me-1"></i>SAHİPSİNİZ
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="course-price">₺@item.Price.ToString("N2")</span>
+                                        }
+                                        <span class="badge bg-light text-secondary border small">@(item.Feature?.Duration ?? 0) saat</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </section>
     }
 
     @foreach (var cat in homeCategories)

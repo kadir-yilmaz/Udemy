@@ -1,4 +1,4 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using Udemy.Catalog.API.Models;
 
@@ -24,6 +24,8 @@ namespace Udemy.Catalog.API.Dtos
         public FeatureDto Feature { get; set; }
 
         public string CategoryId { get; set; }
+
+        public bool ShowOnHome { get; set; }
 
         public CategoryDto Category { get; set; }
     }

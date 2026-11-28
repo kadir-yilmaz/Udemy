@@ -199,6 +199,29 @@ namespace Udemy.WebUI.Services.Concrete
             }
         }
 
+        public async Task<CourseSalesStats> GetCourseSalesStats(List<string> courseIds)
+        {
+            if (courseIds == null || courseIds.Count == 0)
+            {
+                return new CourseSalesStats();
+            }
+
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync("orders/sales-stats", courseIds);
+                if (!response.IsSuccessStatusCode)
+                {
+                    return new CourseSalesStats();
+                }
+
+                return await response.Content.ReadFromJsonAsync<CourseSalesStats>() ?? new CourseSalesStats();
+            }
+            catch
+            {
+                return new CourseSalesStats();
+            }
+        }
+
         public async Task<CourseOwnershipResult> CheckCourseOwnership(string courseId)
         {
             var userId = _userService.GetUserId;

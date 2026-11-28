@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using MassTransit;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -112,6 +112,12 @@ namespace Udemy.Catalog.API.Services.Concrete
             var existingCourse = await _courseCollection.Find<Course>(x => x.Id == dto.Id).FirstOrDefaultAsync();
             
             var updateCourse = _mapper.Map<Course>(dto);
+            if (existingCourse != null)
+            {
+                updateCourse.ShowOnHome = existingCourse.ShowOnHome;
+                updateCourse.CreatedTime = existingCourse.CreatedTime;
+                updateCourse.UserName ??= existingCourse.UserName;
+            }
 
             var result = await _courseCollection.FindOneAndReplaceAsync(
                 x => x.Id == dto.Id,
@@ -131,6 +137,13 @@ namespace Udemy.Catalog.API.Services.Concrete
             }
 
             return result != null; // true = success, false = not found
+        }
+
+        public async Task<bool> UpdateShowOnHomeAsync(string id, bool showOnHome)
+        {
+            var update = Builders<Course>.Update.Set(x => x.ShowOnHome, showOnHome);
+            var result = await _courseCollection.UpdateOneAsync(x => x.Id == id, update);
+            return result.MatchedCount > 0;
         }
 
         public async Task<bool> DeleteAsync(string id)

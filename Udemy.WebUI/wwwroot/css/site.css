@@ -128,8 +128,8 @@ html {
 .search-course-thumb {
   width: 44px;
   height: 44px;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 6px;
   flex-shrink: 0;
-  background: #f3f4f6;
+  background: #f8fafc;
 }

@@ -38,6 +38,7 @@ namespace Udemy.WebUI.Controllers
 
             ViewBag.Categories = categories;
             ViewBag.HomeCategories = categories.Where(c => c.ShowOnHome).ToList();
+            ViewBag.ShowcaseCourses = courses.Where(c => c.ShowOnHome).Take(5).ToList();
             ViewBag.OwnedCourseIds = await _orderService.GetOwnedCourseIds();
 
             return View(courses);

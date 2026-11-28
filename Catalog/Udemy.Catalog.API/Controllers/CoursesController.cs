@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Udemy.Catalog.API.Dtos;
 using Udemy.Catalog.API.Services.Abstract;
 
@@ -73,6 +73,17 @@ namespace Udemy.Catalog.API.Controllers
                 return NotFound(new { Message = "Course could not be updated." });
 
             return Ok(updated);
+        }
+
+        // DELETE: api/courses/5
+        [HttpPut("{id}/show-on-home")]
+        public async Task<IActionResult> UpdateShowOnHome(string id, [FromBody] bool showOnHome)
+        {
+            var updated = await _courseService.UpdateShowOnHomeAsync(id, showOnHome);
+            if (!updated)
+                return NotFound(new { Message = "Course not found." });
+
+            return NoContent();
         }
 
         // DELETE: api/courses/5

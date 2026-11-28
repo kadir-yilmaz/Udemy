@@ -1,4 +1,4 @@
-﻿using Udemy.Catalog.API.Dtos;
+using Udemy.Catalog.API.Dtos;
 
 namespace Udemy.Catalog.API.Services.Abstract
 {
@@ -9,6 +9,7 @@ namespace Udemy.Catalog.API.Services.Abstract
         Task<List<CourseDto>> GetAllByUserIdAsync(string userId);
         Task<CourseDto> CreateAsync(CourseCreateDto courseCreateDto);
         Task<bool> UpdateAsync(CourseUpdateDto courseUpdateDto);
+        Task<bool> UpdateShowOnHomeAsync(string id, bool showOnHome);
         Task<bool> DeleteAsync(string id);
     }
 }

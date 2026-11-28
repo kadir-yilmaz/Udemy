@@ -55,6 +55,32 @@ namespace Udemy.Order.API.Controllers
         }
 
         /// <summary>
+        /// Eğitmenin kurslarına ait satış ve satın alan öğrenci istatistiklerini döner
+        /// </summary>
+        [HttpPost("sales-stats")]
+        public async Task<IActionResult> GetCourseSalesStats([FromBody] List<string> courseIds)
+        {
+            if (courseIds == null || courseIds.Count == 0)
+            {
+                return Ok(new { TotalSales = 0, UniqueBuyers = 0, TotalRevenue = 0m });
+            }
+
+            var completedItems = await _context.Orders
+                .Where(o => o.Status == OrderStatus.Completed)
+                .SelectMany(
+                    o => o.OrderItems.Where(i => courseIds.Contains(i.ProductId)),
+                    (o, i) => new { o.BuyerId, i.Price })
+                .ToListAsync();
+
+            return Ok(new
+            {
+                TotalSales = completedItems.Count,
+                UniqueBuyers = completedItems.Select(x => x.BuyerId).Distinct().Count(),
+                TotalRevenue = completedItems.Sum(x => x.Price)
+            });
+        }
+
+        /// <summary>
         /// Kullanıcının belirli bir kursa sahip olup olmadığını kontrol eder
         /// </summary>
         [HttpGet("{userId}/owns/{courseId}")]

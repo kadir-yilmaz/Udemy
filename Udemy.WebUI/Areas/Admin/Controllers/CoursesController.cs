@@ -44,6 +44,24 @@ public class CoursesController : Controller
     }
 
     [HttpPost]
+    public async Task<IActionResult> ToggleShowOnHome(string id, bool showOnHome, string? instructorId = null, string? categoryId = null)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            _notyf.Warning("Geçersiz kurs ID.");
+            return RedirectToAction(nameof(Index), new { instructorId, categoryId });
+        }
+
+        var ok = await _catalogService.UpdateCourseShowOnHomeAsync(id, showOnHome);
+        if (ok)
+            _notyf.Success(showOnHome ? "Kurs ana sayfa vitrinine (Çok Satanlar) eklendi." : "Kurs ana sayfa vitrininden kaldırıldı.");
+        else
+            _notyf.Error("Vitrin durumu güncellenemedi.");
+
+        return RedirectToAction(nameof(Index), new { instructorId, categoryId });
+    }
+
+    [HttpPost]
     public async Task<IActionResult> Delete(string id, string? instructorId = null, string? categoryId = null)
     {
         if (string.IsNullOrWhiteSpace(id))
