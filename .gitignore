@@ -52,3 +52,17 @@ project.assets.json
 ## [PhotoStock Uploads]
 PhotoStock/Udemy.PhotoStock.API/wwwroot/photos/*
 !PhotoStock/Udemy.PhotoStock.API/wwwroot/photos/.gitkeep
+
+## [Terraform & Secrets]
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.auto.tfvars
+*.pem
+*.key
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
