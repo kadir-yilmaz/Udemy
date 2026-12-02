@@ -37,44 +37,76 @@ namespace Udemy.WebUI.Services.Concrete
 
         public async Task<TokenResponse> GetAccessTokenByRefreshToken()
         {
-            var disco = await _httpClient.GetDiscoveryDocumentAsync(new DiscoveryDocumentRequest
-            {
-                Address = _serviceApiSettings.IdentityBaseUri,
-                Policy = new DiscoveryPolicy { RequireHttps = false }
-            });
-
-            if (disco.IsError)
-                throw disco.Exception ?? new Exception($"Discovery endpoint error: {disco.Error}");
-
             var refreshToken = await _httpContextAccessor.HttpContext!.GetTokenAsync(RefreshToken);
+            var token = await RefreshTokenAsync(refreshToken);
 
-            var token = await _httpClient.RequestRefreshTokenAsync(new RefreshTokenRequest
-            {
-                ClientId = _clientSettings.WebClientForUser.ClientId,
-                ClientSecret = _clientSettings.WebClientForUser.ClientSecret,
-                RefreshToken = refreshToken,
-                Address = disco.TokenEndpoint
-            });
-
-            if (token.IsError)
+            if (token == null)
                 return null!;
 
             var authenticationTokens = new List<AuthenticationToken>
             {
                 new() { Name = AccessToken, Value = token.AccessToken! },
                 new() { Name = RefreshToken, Value = token.RefreshToken! },
-                new() { Name = ExpiresAt, Value = DateTime.Now.AddSeconds(token.ExpiresIn).ToString("o", CultureInfo.InvariantCulture) }
+                new() { Name = ExpiresAt, Value = DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn).ToString("o", CultureInfo.InvariantCulture) }
             };
 
             var authResult = await _httpContextAccessor.HttpContext!.AuthenticateAsync();
-            authResult.Properties!.StoreTokens(authenticationTokens);
+            if (authResult.Succeeded && authResult.Properties != null && authResult.Principal != null)
+            {
+                authResult.Properties.StoreTokens(authenticationTokens);
 
-            await _httpContextAccessor.HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme, 
-                authResult.Principal!, 
-                authResult.Properties);
+                await _httpContextAccessor.HttpContext.SignInAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme,
+                    authResult.Principal,
+                    authResult.Properties);
+            }
 
             return token;
+        }
+
+        public async Task<TokenResponse?> RefreshTokenAsync(string? refreshToken)
+        {
+            if (string.IsNullOrEmpty(refreshToken))
+            {
+                Console.WriteLine("[IdentityService] RefreshTokenAsync: refresh_token is null or empty.");
+                return null;
+            }
+
+            try
+            {
+                var disco = await _httpClient.GetDiscoveryDocumentAsync(new DiscoveryDocumentRequest
+                {
+                    Address = _serviceApiSettings.IdentityBaseUri,
+                    Policy = new DiscoveryPolicy { RequireHttps = false }
+                });
+
+                if (disco.IsError)
+                {
+                    Console.WriteLine($"[IdentityService] Discovery endpoint error: {disco.Error}");
+                    return null;
+                }
+
+                var token = await _httpClient.RequestRefreshTokenAsync(new RefreshTokenRequest
+                {
+                    ClientId = _clientSettings.WebClientForUser.ClientId,
+                    ClientSecret = _clientSettings.WebClientForUser.ClientSecret,
+                    RefreshToken = refreshToken,
+                    Address = disco.TokenEndpoint
+                });
+
+                if (token.IsError)
+                {
+                    Console.WriteLine($"[IdentityService] Refresh token failed: {token.Error} - {token.ErrorDescription}");
+                    return null;
+                }
+
+                return token;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[IdentityService] RefreshTokenAsync exception: {ex.Message}");
+                return null;
+            }
         }
 
         public async Task RevokeRefreshToken()
@@ -152,7 +184,7 @@ namespace Udemy.WebUI.Services.Concrete
             {
                 new() { Name = AccessToken, Value = token.AccessToken! },
                 new() { Name = RefreshToken, Value = token.RefreshToken! },
-                new() { Name = ExpiresAt, Value = DateTime.Now.AddSeconds(token.ExpiresIn).ToString("o", CultureInfo.InvariantCulture) }
+                new() { Name = ExpiresAt, Value = DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn).ToString("o", CultureInfo.InvariantCulture) }
             });
 
             await _httpContextAccessor.HttpContext!.SignInAsync(

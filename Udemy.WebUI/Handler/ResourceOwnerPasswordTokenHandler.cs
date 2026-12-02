@@ -1,6 +1,7 @@
 using Udemy.WebUI.Exceptions;
 using Udemy.WebUI.Services.Abstract;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
@@ -39,7 +40,8 @@ namespace Udemy.WebUI.Handler
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var accessToken = await _httpContextAccessor.HttpContext!.GetTokenAsync(AccessToken);
+            var httpContext = _httpContextAccessor.HttpContext;
+            var accessToken = httpContext != null ? await httpContext.GetTokenAsync(AccessToken) : null;
 
             // Check if user has a token
             if (!string.IsNullOrEmpty(accessToken))
@@ -51,22 +53,27 @@ namespace Udemy.WebUI.Handler
                     Console.WriteLine("[WebUI] Handler: Token expiring soon -> Proactive Refresh");
                     
                     var tokenResponse = await _identityService.GetAccessTokenByRefreshToken();
-                    if (tokenResponse != null)
+                    if (tokenResponse != null && !string.IsNullOrEmpty(tokenResponse.AccessToken))
                     {
                         accessToken = tokenResponse.AccessToken;
                         _logger.LogInformation("[WebUI] Token refreshed successfully");
                     }
                     else
                     {
-                        _logger.LogWarning("[WebUI] Proactive refresh failed, using existing token");
+                        _logger.LogWarning("[WebUI] Proactive refresh failed, signing out dead session and falling back to client credentials");
+                        await SignOutIfPossibleAsync(httpContext);
+                        accessToken = null;
                     }
                 }
+            }
 
+            if (!string.IsNullOrEmpty(accessToken))
+            {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             }
             else
             {
-                // No user token, use machine-to-machine token
+                // No valid user token, use machine-to-machine token
                 var clientCredentialToken = await _clientCredentialTokenService.GetToken();
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", clientCredentialToken);
             }
@@ -78,23 +85,35 @@ namespace Udemy.WebUI.Handler
                 _logger.LogWarning("[WebUI] Request to {Uri} failed with {StatusCode}", request.RequestUri, response.StatusCode);
             }
 
-            // Fallback: If we still get 401, try refresh one more time
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            // Fallback: If we still get 401, try refresh one more time or fall back to client credentials
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized && !string.IsNullOrEmpty(accessToken))
             {
-                if (!string.IsNullOrEmpty(accessToken))
-                {
-                    Console.WriteLine("[WebUI] Handler: 401 Unauthorized -> Attempting Fallback Refresh");
-                    var tokenResponse = await _identityService.GetAccessTokenByRefreshToken();
+                Console.WriteLine("[WebUI] Handler: 401 Unauthorized -> Attempting Fallback Refresh");
+                var tokenResponse = await _identityService.GetAccessTokenByRefreshToken();
 
-                    if (tokenResponse != null)
-                    {
-                        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.AccessToken);
-                        response = await base.SendAsync(request, cancellationToken);
-                    }
+                if (tokenResponse != null && !string.IsNullOrEmpty(tokenResponse.AccessToken))
+                {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.AccessToken);
+                    response = await base.SendAsync(request, cancellationToken);
+                }
+                else
+                {
+                    await SignOutIfPossibleAsync(httpContext);
+                    var clientCredentialToken = await _clientCredentialTokenService.GetToken();
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", clientCredentialToken);
+                    response = await base.SendAsync(request, cancellationToken);
                 }
             }
 
             return response;
+        }
+
+        private static async Task SignOutIfPossibleAsync(HttpContext? httpContext)
+        {
+            if (httpContext != null && !httpContext.Response.HasStarted)
+            {
+                await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
         }
 
         /// <summary>

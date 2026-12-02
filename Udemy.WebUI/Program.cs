@@ -2,6 +2,7 @@ using AspNetCoreHero.ToastNotification;
 using AspNetCoreHero.ToastNotification.Extensions;
 using FluentValidation;
 using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using StackExchange.Redis;
@@ -53,6 +54,60 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         opts.ExpireTimeSpan = TimeSpan.FromDays(7);
         opts.SlidingExpiration = false;
         opts.Cookie.Name = "UdemyCookie";
+        opts.Events = new CookieAuthenticationEvents
+        {
+            OnValidatePrincipal = async context =>
+            {
+                if (context.Principal?.Identity?.IsAuthenticated != true)
+                    return;
+
+                var expiresAtString = context.Properties.GetTokenValue("expires_at");
+                var shouldRefresh = string.IsNullOrEmpty(expiresAtString) ||
+                    !DateTimeOffset.TryParse(
+                        expiresAtString,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.RoundtripKind,
+                        out var expiresAt) ||
+                    expiresAt.ToUniversalTime() - DateTimeOffset.UtcNow <= TimeSpan.FromMinutes(5);
+
+                if (!shouldRefresh)
+                    return;
+
+                var refreshToken = context.Properties.GetTokenValue("refresh_token");
+                var identityService = context.HttpContext.RequestServices.GetRequiredService<IIdentityService>();
+                var tokenResponse = await identityService.RefreshTokenAsync(refreshToken);
+
+                if (tokenResponse != null && !string.IsNullOrEmpty(tokenResponse.AccessToken))
+                {
+                    var tokens = context.Properties.GetTokens().ToList();
+                    void UpsertToken(string name, string value)
+                    {
+                        var existing = tokens.FirstOrDefault(t => t.Name == name);
+                        if (existing != null) existing.Value = value;
+                        else tokens.Add(new AuthenticationToken { Name = name, Value = value });
+                    }
+
+                    UpsertToken("access_token", tokenResponse.AccessToken);
+                    if (!string.IsNullOrEmpty(tokenResponse.RefreshToken))
+                    {
+                        UpsertToken("refresh_token", tokenResponse.RefreshToken);
+                    }
+                    UpsertToken(
+                        "expires_at",
+                        DateTimeOffset.UtcNow.AddSeconds(tokenResponse.ExpiresIn)
+                            .ToString("o", System.Globalization.CultureInfo.InvariantCulture));
+
+                    context.Properties.StoreTokens(tokens);
+                    context.ShouldRenew = true;
+                }
+                else
+                {
+                    // Refresh failed: clear dead cookie so anonymous/client-credential flows keep working
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                }
+            }
+        };
     });
 
 // FluentValidation
