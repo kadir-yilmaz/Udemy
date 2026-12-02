@@ -682,7 +682,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: udemy-webui
-          image: ghcr.io/kadir-yilmaz/udemy-webui:latest
+          image: ghcr.io/kadir-yilmaz/udemy-webui:a3a55f4-15-1
           imagePullPolicy: Always
           ports:
             - containerPort: 30075
