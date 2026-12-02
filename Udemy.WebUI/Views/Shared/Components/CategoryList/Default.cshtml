@@ -162,6 +162,7 @@
         if (!btn || !panel) return;
 
         let isOpen = false;
+        let closeTimer = null;
         let activeRootId = tree && tree.length ? tree[0].id : null;
         let activeSubId = null;
 
@@ -299,8 +300,33 @@
             btn.setAttribute('aria-expanded', 'false');
         }
 
+        function cancelClose() {
+            if (closeTimer) {
+                clearTimeout(closeTimer);
+                closeTimer = null;
+            }
+        }
+
+        function scheduleClose() {
+            cancelClose();
+            closeTimer = setTimeout(function () {
+                if (isOpen) closeMenu();
+            }, 150);
+        }
+
+        btn.addEventListener('mouseenter', function () {
+            cancelClose();
+            if (!isOpen) openMenu();
+        });
+
+        btn.addEventListener('mouseleave', scheduleClose);
+
+        panel.addEventListener('mouseenter', cancelClose);
+        panel.addEventListener('mouseleave', scheduleClose);
+
         btn.addEventListener('click', function (e) {
             e.stopPropagation();
+            cancelClose();
             if (isOpen) {
                 closeMenu();
             } else {
